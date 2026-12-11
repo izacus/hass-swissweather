@@ -173,17 +173,17 @@ class PollenClient:
                         continue
                     current = station.get("current")
                     if not isinstance(current, dict):
-                        logger.warning("No current data for %s in dataset for %s!", stationAbbrev, pollenKey)
-                        continue
+                        logger.debug("No current data for %s in dataset for %s.", stationAbbrev, pollenKey)
+                        return (None, None)
                     timestamp_val = current.get("date")
                     if timestamp_val is None:
-                        logger.warning("No timestamp for %s in dataset for %s!", stationAbbrev, pollenKey)
-                        continue
+                        logger.debug("No measurement for %s in dataset for %s.", stationAbbrev, pollenKey)
+                        return (None, None)
                     try:
                         timestamp = datetime.fromtimestamp(float(timestamp_val) / 1000, UTC)
                     except (ValueError, TypeError, OSError):
                         logger.warning("Failed to parse date %s for %s!", timestamp_val, stationAbbrev)
-                        continue
+                        return (None, None)
                     value = to_float(current.get("value"))
                     return (value, timestamp)
                 logger.warning("Couldn't find %s in dataset for %s!", stationAbbrev, pollenKey)
