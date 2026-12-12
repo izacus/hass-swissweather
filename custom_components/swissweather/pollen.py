@@ -183,7 +183,7 @@ class PollenClient:
                         timestamp = datetime.fromtimestamp(float(timestamp_val) / 1000, UTC)
                     except (ValueError, TypeError, OSError):
                         logger.warning("Failed to parse date %s for %s!", timestamp_val, stationAbbrev)
-                        return (None, None)
+                        continue
                     value = to_float(current.get("value"))
                     return (value, timestamp)
                 logger.warning("Couldn't find %s in dataset for %s!", stationAbbrev, pollenKey)
