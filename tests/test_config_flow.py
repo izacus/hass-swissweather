@@ -84,6 +84,21 @@ class TestStationOptions(unittest.IsolatedAsyncioTestCase):
         options = self.flow._get_weather_station_options(self.stations, "Wind", use_names=True)
         self.assertEqual([option["value"] for option in options], ["Zürich / Fluntern", "Zürich / Kloten"])
 
+    async def test_empty_numeric_fields_do_not_drop_station_list(self):
+        """Test empty or dash numeric CSV cells do not discard the station list."""
+        csv_with_empty = (
+            "Station;Abbr.;Station type;Station height m a. sea level;Latitude;Longitude;Canton;Measurements\n"
+            "Zürich / Fluntern;SMA;Weather station;-;;;ZH;Temperature\n"
+        )
+        session = MagicMock()
+        session.get.return_value = make_mock_aiohttp_response(text=csv_with_empty)
+        with patch("custom_components.swissweather.config_flow.async_get_clientsession", return_value=session):
+            stations = await self.flow.async_load_station_list()
+        self.assertEqual(len(stations), 1)
+        self.assertIsNone(stations[0].altitude)
+        self.assertIsNone(stations[0].lat)
+        self.assertIsNone(stations[0].lng)
+
 
 class TestGroupStationsAgainstCurrentData(unittest.IsolatedAsyncioTestCase):
     """Test that group stations are offered and accepted only if they report values."""

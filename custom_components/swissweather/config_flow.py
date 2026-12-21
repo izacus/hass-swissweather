@@ -367,11 +367,17 @@ def _station_name(names_by_code: dict[str, str], code: str | None) -> str | None
     return names_by_code.get(code, code)
 
 def _int_or_none(val: str | None) -> int | None:
-    if val is None:
+    if not val:
         return None
-    return int(val)
+    try:
+        return int(val)
+    except ValueError:
+        return None
 
 def _float_or_none(val: str | None) -> float | None:
-    if val is None:
+    if not val:
         return None
-    return float(val)
+    try:
+        return float(val)
+    except ValueError:
+        return None
