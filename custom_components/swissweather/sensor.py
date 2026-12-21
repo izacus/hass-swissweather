@@ -293,8 +293,7 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
 
     @property
     def available(self) -> bool:
-        warning = self._get_warning()
-        return warning is not None
+        return super().available and self._get_warning() is not None
 
     @cached_property
     def icon(self) -> str:
@@ -344,8 +343,7 @@ class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoo
 
     @property
     def available(self) -> bool:
-        warning = self._get_warning()
-        return warning is not None
+        return super().available and self._get_warning() is not None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
