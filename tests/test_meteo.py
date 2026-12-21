@@ -471,6 +471,29 @@ class TestMeteoClient(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(hourly), 1)
         self.assertEqual(hourly[0].precipitation, (1.0, "mm/h"))
 
+    def test_hourly_forecast_missing_optional_lists(self):
+        """Test missing optional arrays do not truncate the hourly forecast."""
+        data = {
+            "graph": {
+                "start": 1700000000000,
+                "temperatureMax1h": [15.0, 16.0],
+                "temperatureMean1h": [14.0, 15.0],
+                "temperatureMin1h": [13.0, 14.0],
+                "precipitation10m": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                "precipitation1h": [0.5],
+                "weatherIcon3h": [1],
+            }
+        }
+        hourly = self.client._get_hourly_forecast(data)
+        self.assertIsNotNone(hourly)
+        self.assertEqual(len(hourly), 2)
+        self.assertEqual(hourly[0].temperatureMean, (14.0, "°C"))
+        self.assertIsNone(hourly[0].windSpeed)
+        self.assertIsNone(hourly[0].windGustSpeed)
+        self.assertIsNone(hourly[0].windDirection)
+        self.assertIsNone(hourly[0].precipitationProbability)
+        self.assertIsNone(hourly[0].sunshine)
+
     async def test_sunrise_sunset_corrupted_epoch(self):
         """Test sunrise and sunset epoch parsing skips corrupted entries without crashing."""
         data = {

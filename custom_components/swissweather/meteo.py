@@ -440,10 +440,22 @@ class MeteoClient:
         minForecastHours = min(len(temperatureMaxList), len(temperatureMeanList), len(temperatureMinList), len(precipitationList), len(iconList))
         timestampList = [ startTimestamp + timedelta(hours=value) for value in range(minForecastHours) ]
 
-        for ts, icon, tMax, tMean, tMin, precipitation, precipitationProbability, windDirection, windSpeed, windGustSpeed, sunshine in zip(timestampList, iconList, temperatureMaxList,
-                                                        temperatureMeanList, temperatureMinList, precipitationList, precipitationProbabilityList, windDirectionlist, windSpeedList, windGustSpeedList, sunshineList, strict=False):
-            forecast.append(Forecast(ts, icon, ICON_TO_CONDITION_MAP.get(icon), tMax, tMin, precipitation, precipitationProbability=precipitationProbability, 
-                                     windSpeed=windSpeed, windDirection=windDirection, windGustSpeed=windGustSpeed, temperatureMean=tMean, sunshine=sunshine))
+        for i in range(minForecastHours):
+            icon = iconList[i]
+            forecast.append(Forecast(
+                timestampList[i],
+                icon,
+                ICON_TO_CONDITION_MAP.get(icon),
+                temperatureMaxList[i],
+                temperatureMinList[i],
+                precipitationList[i],
+                precipitationProbability=precipitationProbabilityList[i] if i < len(precipitationProbabilityList) else None,
+                windSpeed=windSpeedList[i] if i < len(windSpeedList) else None,
+                windDirection=windDirectionlist[i] if i < len(windDirectionlist) else None,
+                windGustSpeed=windGustSpeedList[i] if i < len(windGustSpeedList) else None,
+                temperatureMean=temperatureMeanList[i],
+                sunshine=sunshineList[i] if i < len(sunshineList) else None,
+            ))
         return forecast
 
     def _get_weather_warnings(self, forecastJson: dict[str, Any]) -> list[Warning]:
