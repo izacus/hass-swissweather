@@ -150,7 +150,6 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
         if user_input:
-            self._abort_if_unique_id_mismatch()
             reconfigure_entry = self._get_reconfigure_entry()
             data = merge_reconfigure_input(reconfigure_entry.data, user_input)
             errors, placeholders = validate_main_station(data, stations)
