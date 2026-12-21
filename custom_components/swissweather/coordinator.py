@@ -16,8 +16,8 @@ from .const import (
     CONF_STATION_CODE,
     DOMAIN,
 )
-from .meteo import CurrentWeather, MeteoClient, MeteoFetchError, Warning, WeatherForecast
-from .pollen import CurrentPollen, PollenClient
+from .meteo import CurrentWeather, FloatValue, MeteoClient, MeteoFetchError, Warning, WeatherForecast
+from .pollen import POLLEN_TYPE_FIELDS, POLLEN_UNIT, CurrentPollen, PollenClient
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -115,20 +115,66 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
         self._pollen_station_code = config_entry.data.get(CONF_POLLEN_STATION_CODE)
         session = async_get_clientsession(hass)
         self._client = PollenClient(session, hass.config.language)
+        self._type_failures: dict[str, int] = {}
+        self._total_failures = 0
         update_interval = timedelta(minutes=60)
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=config_entry,
                          update_interval=update_interval, always_update=False)
 
     async def _async_update_data(self) -> CurrentPollen | None:
-        current_state = None
         if self._pollen_station_code is None:
             _LOGGER.warning("Pollen code not set, not loading current state.")
+            return None
+
+        _LOGGER.info("Loading current pollen state for %s", self._pollen_station_code)
+        prev = self.data
+        raw = await self._client.async_get_current_pollen_for_station_types(self._pollen_station_code)
+
+        if all(isinstance(res, MeteoFetchError) for res in raw.values()):
+            self._total_failures += 1
+            if prev is None or self._total_failures >= MAX_STALE_UPDATES:
+                raise UpdateFailed("Failed to update pollen data from MeteoSwiss")
+            _LOGGER.warning("All pollen fetches failed, keeping stale data")
+            return prev
+
+        self._total_failures = 0
+        values: dict[str, FloatValue] = {}
+        fresh_timestamps: list[datetime.datetime] = []
+        used_stale = False
+
+        for _, field_name in POLLEN_TYPE_FIELDS:
+            res = raw[field_name]
+            if isinstance(res, MeteoFetchError):
+                _LOGGER.warning("Failed to update pollen %s: %s", field_name, res)
+                self._type_failures[field_name] = self._type_failures.get(field_name, 0) + 1
+                if prev is not None and self._type_failures[field_name] < MAX_STALE_UPDATES:
+                    values[field_name] = getattr(prev, field_name)
+                    used_stale = True
+                else:
+                    values[field_name] = (None, POLLEN_UNIT)
+            else:
+                self._type_failures[field_name] = 0
+                values[field_name] = (res[0], POLLEN_UNIT)
+                if res[1] is not None:
+                    fresh_timestamps.append(res[1])
+
+        if all(val[0] is None for val in values.values()):
+            return None
+
+        # Only advance the shared timestamp when every pollen type is fresh.
+        if used_stale and prev is not None:
+            timestamp = prev.timestamp
         else:
-            _LOGGER.info("Loading current pollen state for %s", self._pollen_station_code)
-            try:
-                current_state = await self._client.async_get_current_pollen_for_station(self._pollen_station_code)
-                _LOGGER.debug("Current pollen: %s", current_state)
-            except Exception as e:
-                _LOGGER.exception("Failed to update pollen data")
-                raise UpdateFailed(f"Update failed: {e}") from e
-        return current_state
+            timestamp = fresh_timestamps[0] if fresh_timestamps else None
+
+        return CurrentPollen(
+            self._pollen_station_code,
+            timestamp,
+            values["birch"],
+            values["grasses"],
+            values["alder"],
+            values["hazel"],
+            values["beech"],
+            values["ash"],
+            values["oak"],
+        )

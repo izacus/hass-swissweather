@@ -12,6 +12,7 @@ from .meteo import (
     FORECAST_USER_AGENT,
     REQUEST_TIMEOUT,
     FloatValue,
+    MeteoFetchError,
     StationInfo,
     to_meteoswiss_language,
 )
@@ -20,6 +21,16 @@ logger = logging.getLogger(__name__)
 
 POLLEN_STATIONS_URL = 'https://data.geo.admin.ch/ch.meteoschweiz.ogd-pollen/ogd-pollen_meta_stations.csv'
 POLLEN_DATA_URL = 'https://www.meteoschweiz.admin.ch/product/output/measured-values/stationsTable/messwerte-pollen-{key}-1h/stationsTable.messwerte-pollen-{key}-1h.{language}.json'
+POLLEN_UNIT = "p/m³"
+POLLEN_TYPE_FIELDS: tuple[tuple[str, str], ...] = (
+    ("birke", "birch"),
+    ("graeser", "grasses"),
+    ("erle", "alder"),
+    ("hasel", "hazel"),
+    ("buche", "beech"),
+    ("esche", "ash"),
+    ("eiche", "oak"),
+)
 
 class PollenLevel(StrEnum):
     """ Marks pollen level """
@@ -127,27 +138,56 @@ class PollenClient:
         logger.info("Found %d stations for pollen.", len(stations))
         return stations
 
-    async def async_get_current_pollen_for_station(self, stationAbbrev: str) -> CurrentPollen | None:
-        unit = "p/m³"
-        types = ["birke", "graeser", "erle", "hasel", "buche", "esche", "eiche"]
-        results = await asyncio.gather(
-            *(self.async_get_current_pollen_for_station_type(stationAbbrev, t) for t in types)
+    async def async_get_current_pollen_for_station_types(
+        self, stationAbbrev: str
+    ) -> dict[str, tuple[float | None, datetime | None] | MeteoFetchError]:
+        raw_results = await asyncio.gather(
+            *(
+                self.async_get_current_pollen_for_station_type(stationAbbrev, key)
+                for key, _ in POLLEN_TYPE_FIELDS
+            ),
+            return_exceptions=True,
         )
-        values = [value for value, _ in results]
-        timestamp = next((ts for _, ts in results if ts is not None), None)
-        if all(v is None for v in values):
+        results: dict[str, tuple[float | None, datetime | None] | MeteoFetchError] = {}
+        for (_, field_name), result in zip(POLLEN_TYPE_FIELDS, raw_results, strict=True):
+            if isinstance(result, MeteoFetchError):
+                results[field_name] = result
+            elif isinstance(result, BaseException):
+                raise result
+            else:
+                results[field_name] = result
+        return results
+
+    async def async_get_current_pollen_for_station(self, stationAbbrev: str) -> CurrentPollen | None:
+        raw = await self.async_get_current_pollen_for_station_types(stationAbbrev)
+        if all(isinstance(res, MeteoFetchError) for res in raw.values()):
+            raise MeteoFetchError(f"Failed to fetch all pollen types for {stationAbbrev}")
+
+        values: dict[str, float | None] = {}
+        timestamps: list[datetime] = []
+        for _, field_name in POLLEN_TYPE_FIELDS:
+            res = raw[field_name]
+            if isinstance(res, MeteoFetchError):
+                logger.warning("Failed to fetch pollen %s for %s: %s", field_name, stationAbbrev, res)
+                values[field_name] = None
+            else:
+                values[field_name] = res[0]
+                if res[1] is not None:
+                    timestamps.append(res[1])
+
+        if all(v is None for v in values.values()):
             return None
 
         return CurrentPollen(
             stationAbbrev,
-            timestamp,
-            (values[0], unit),
-            (values[1], unit),
-            (values[2], unit),
-            (values[3], unit),
-            (values[4], unit),
-            (values[5], unit),
-            (values[6], unit)
+            timestamps[0] if timestamps else None,
+            (values["birch"], POLLEN_UNIT),
+            (values["grasses"], POLLEN_UNIT),
+            (values["alder"], POLLEN_UNIT),
+            (values["hazel"], POLLEN_UNIT),
+            (values["beech"], POLLEN_UNIT),
+            (values["ash"], POLLEN_UNIT),
+            (values["oak"], POLLEN_UNIT),
         )
 
     async def async_get_current_pollen_for_station_type(self, stationAbbrev: str, pollenKey: str) -> tuple[float|None, datetime|None]:
@@ -163,8 +203,7 @@ class PollenClient:
                 timeout=REQUEST_TIMEOUT,
             ) as response:
                 if response.status != 200:
-                    logger.warning("Failed to load %s: HTTP %s", url, response.status)
-                    return (None, None)
+                    raise MeteoFetchError(f"Failed to load {url}: HTTP {response.status}")
                 pollenJson = await response.json()
                 if not isinstance(pollenJson, dict):
                     return (None, None)
@@ -204,9 +243,8 @@ class PollenClient:
                 if not found:
                     logger.warning("Couldn't find %s in dataset for %s!", stationAbbrev, pollenKey)
                 return (None, None)
-        except (aiohttp.ClientError, TimeoutError, ValueError):
-            logger.exception("Connection failure or malformed JSON.")
-            return (None, None)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise MeteoFetchError(f"Connection failure or malformed JSON for {url}") from err
 
     async def _async_get_csv_rows_for_url(self, url: str, encoding: str = 'utf-8') -> list[dict[str, str]] | None:
         try:

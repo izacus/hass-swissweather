@@ -13,6 +13,7 @@ if str(WORKSPACE_ROOT) not in sys.path:
 
 import aiohttp
 
+from custom_components.swissweather.meteo import MeteoFetchError
 from custom_components.swissweather.pollen import (
     PollenClient,
 )
@@ -111,20 +112,18 @@ class TestPollenClient(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(timestamp)
 
     async def test_get_current_pollen_for_station_type_http_error(self):
-        """Test non-200 HTTP response."""
+        """Test non-200 HTTP response raises MeteoFetchError."""
         self.mock_session.get.return_value = make_mock_aiohttp_response(status=500)
 
-        value, timestamp = await self.client.async_get_current_pollen_for_station_type("PZH", "birke")
-        self.assertIsNone(value)
-        self.assertIsNone(timestamp)
+        with self.assertRaises(MeteoFetchError):
+            await self.client.async_get_current_pollen_for_station_type("PZH", "birke")
 
     async def test_get_current_pollen_for_station_type_connection_error(self):
-        """Test graceful error handling on client connection error."""
+        """Test client connection error raises MeteoFetchError."""
         self.mock_session.get.side_effect = aiohttp.ClientError("Timeout")
 
-        value, timestamp = await self.client.async_get_current_pollen_for_station_type("PZH", "birke")
-        self.assertIsNone(value)
-        self.assertIsNone(timestamp)
+        with self.assertRaises(MeteoFetchError):
+            await self.client.async_get_current_pollen_for_station_type("PZH", "birke")
 
     async def test_get_current_pollen_for_station_pzh_all_types(self):
         """Test get_current_pollen_for_station for PZH across all 7 monitored plant types."""
@@ -180,22 +179,20 @@ class TestPollenClient(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stations[0].abbreviation, "PZH")
 
     async def test_get_current_pollen_for_station_type_broken_json(self):
-        """Test broken JSON syntax raising json.JSONDecodeError is handled gracefully."""
+        """Test broken JSON syntax raises MeteoFetchError."""
         mock_ctx = make_mock_aiohttp_response(status=200)
         mock_resp = await mock_ctx.__aenter__()
         mock_resp.json.side_effect = json.JSONDecodeError("Expecting value", "doc", 0)
         self.mock_session.get.return_value = mock_ctx
 
-        value, timestamp = await self.client.async_get_current_pollen_for_station_type("PZH", "birke")
-        self.assertIsNone(value)
-        self.assertIsNone(timestamp)
+        with self.assertRaises(MeteoFetchError):
+            await self.client.async_get_current_pollen_for_station_type("PZH", "birke")
 
     async def test_get_current_pollen_for_station_type_timeout(self):
-        """Test TimeoutError in pollen type fetch returns (None, None)."""
+        """Test TimeoutError in pollen type fetch raises MeteoFetchError."""
         self.mock_session.get.side_effect = TimeoutError("Timed out")
-        value, timestamp = await self.client.async_get_current_pollen_for_station_type("PZH", "birke")
-        self.assertIsNone(value)
-        self.assertIsNone(timestamp)
+        with self.assertRaises(MeteoFetchError):
+            await self.client.async_get_current_pollen_for_station_type("PZH", "birke")
 
     async def test_get_current_pollen_for_station_type_corrupted_structure(self):
         """Test corrupted JSON structures like stations not being a list."""

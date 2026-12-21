@@ -14,6 +14,7 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.swissweather.coordinator import (
     MAX_STALE_UPDATES,
+    SwissPollenDataCoordinator,
     SwissWeatherDataCoordinator,
 )
 from custom_components.swissweather.meteo import (
@@ -22,6 +23,7 @@ from custom_components.swissweather.meteo import (
     MeteoFetchError,
     WeatherForecast,
 )
+from custom_components.swissweather.pollen import POLLEN_TYPE_FIELDS, POLLEN_UNIT, CurrentPollen
 
 
 def make_weather(ts: datetime, temp: float = 15.0) -> CurrentWeather:
@@ -153,3 +155,89 @@ class TestSwissWeatherDataCoordinator(unittest.IsolatedAsyncioTestCase):
         state, forecast = await coordinator._async_update_data()
         self.assertIs(state, fresh_station)
         self.assertIs(forecast, fresh_forecast)
+
+
+class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):
+    """Test error handling, stale data, and shared timestamp in SwissPollenDataCoordinator."""
+
+    def _make_coordinator(self) -> SwissPollenDataCoordinator:
+        hass = MagicMock()
+        hass.config.language = "en"
+        entry = MagicMock()
+        entry.data = {"postCode": "8001", "pollenStationCode": "PZH"}
+        with patch("custom_components.swissweather.coordinator.async_get_clientsession"):
+            coordinator = SwissPollenDataCoordinator(hass, entry)
+        coordinator._client = MagicMock()
+        return coordinator
+
+    def _make_pollen(self, ts: datetime, value: float = 10.0) -> CurrentPollen:
+        return CurrentPollen(
+            "PZH", ts,
+            (value, POLLEN_UNIT), (value, POLLEN_UNIT), (value, POLLEN_UNIT),
+            (value, POLLEN_UNIT), (value, POLLEN_UNIT), (value, POLLEN_UNIT),
+            (value, POLLEN_UNIT),
+        )
+
+    async def test_off_season_empty_pollen_does_not_raise_update_failed(self):
+        """Test HTTP 200 with no current pollen values returns None without raising UpdateFailed."""
+        coordinator = self._make_coordinator()
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(
+            return_value={field: (None, None) for _, field in POLLEN_TYPE_FIELDS}
+        )
+        self.assertIsNone(await coordinator._async_update_data())
+
+    async def test_initial_total_pollen_failure_raises_update_failed(self):
+        """Test initial setup raises UpdateFailed when all pollen fetches fail."""
+        coordinator = self._make_coordinator()
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(
+            return_value={field: MeteoFetchError("down") for _, field in POLLEN_TYPE_FIELDS}
+        )
+        with self.assertRaises(UpdateFailed):
+            await coordinator._async_update_data()
+
+    async def test_partial_pollen_failure_keeps_older_shared_timestamp(self):
+        """Test shared pollen timestamp stays at the older time while any type is stale."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        t1 = datetime(2026, 10, 4, 9, 0, tzinfo=UTC)
+        t2 = datetime(2026, 10, 4, 10, 0, tzinfo=UTC)
+        coordinator = self._make_coordinator()
+        coordinator.data = self._make_pollen(t0, value=10.0)
+
+        # Birch fails while the other 6 pollen types return fresh t1 values.
+        partial = {field: (25.0, t1) for _, field in POLLEN_TYPE_FIELDS}
+        partial["birch"] = MeteoFetchError("timeout")
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(return_value=partial)
+
+        result = await coordinator._async_update_data()
+        self.assertIsNotNone(result)
+        self.assertEqual(result.birch, (10.0, POLLEN_UNIT))
+        self.assertEqual(result.grasses, (25.0, POLLEN_UNIT))
+        self.assertEqual(result.timestamp, t0)
+        coordinator.data = result
+
+        # Once all types succeed again, the shared timestamp advances to t2.
+        all_fresh = {field: (30.0, t2) for _, field in POLLEN_TYPE_FIELDS}
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(return_value=all_fresh)
+
+        result = await coordinator._async_update_data()
+        self.assertIsNotNone(result)
+        self.assertEqual(result.birch, (30.0, POLLEN_UNIT))
+        self.assertEqual(result.timestamp, t2)
+
+    async def test_total_pollen_failure_keeps_stale_then_raises_update_failed(self):
+        """Test total pollen outage keeps stale data for grace cycles before raising UpdateFailed."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        initial = self._make_pollen(t0, value=10.0)
+        coordinator = self._make_coordinator()
+        coordinator.data = initial
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(
+            return_value={field: MeteoFetchError("down") for _, field in POLLEN_TYPE_FIELDS}
+        )
+
+        for _ in range(MAX_STALE_UPDATES - 1):
+            result = await coordinator._async_update_data()
+            self.assertIs(result, initial)
+            self.assertEqual(result.timestamp, t0)
+
+        with self.assertRaises(UpdateFailed):
+            await coordinator._async_update_data()
