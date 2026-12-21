@@ -242,7 +242,9 @@ class MeteoClient:
     group_stations maps a key of STATION_GROUP_FIELDS to a station code. Values the
     group station doesn't report are kept from the main station.
     """
-    async def async_get_current_weather_for_stations(self, station: str, group_stations: dict[str, str]) -> CurrentWeather | None:
+    async def async_get_current_weather_for_stations(self, station: str | None, group_stations: dict[str, str]) -> CurrentWeather | None:
+        if station is None:
+            return None
         logger.debug("Retrieving current weather for %s with group stations %s", station, group_stations)
         rows = await self._async_get_csv_rows_for_url(CURRENT_CONDITION_URL)
         if rows is None:

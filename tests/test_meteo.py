@@ -143,6 +143,12 @@ class TestMeteoClient(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await self.client.async_get_current_weather_for_stations(
             "NONEXISTENT", {"wind": "JUN"}))
 
+    async def test_get_current_weather_for_stations_none_main(self):
+        """Test None main station returns None without fetching data."""
+        self.assertIsNone(await self.client.async_get_current_weather_for_stations(
+            None, {"wind": "JUN"}))
+        self.mock_session.get.assert_not_called()
+
     async def test_get_forecast_full(self):
         """Test parsing complete forecast data for postal code 8001 (Zurich)."""
         self.mock_session.get.return_value = make_mock_aiohttp_response(json_data=self.forecast_json)
