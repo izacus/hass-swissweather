@@ -16,7 +16,6 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     DEGREE,
     MATCH_ALL,
@@ -36,9 +35,8 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import (
     SwissPollenDataCoordinator,
+    SwissWeatherConfigEntry,
     SwissWeatherDataCoordinator,
-    get_pollen_coordinator_key,
-    get_weather_coordinator_key,
 )
 from .const import (
     CONF_POLLEN_STATION_CODE,
@@ -102,10 +100,10 @@ POLLEN_SENSORS: list[SwissPollenSensorEntry] = [
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: SwissWeatherConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    coordinator: SwissWeatherDataCoordinator = hass.data[DOMAIN][get_weather_coordinator_key(config_entry)]
+    coordinator = config_entry.runtime_data.weather_coordinator
     postCode: str = config_entry.data[CONF_POST_CODE]
     stationCode: str | None = config_entry.data.get(CONF_STATION_CODE)
     pollenStationCode: str | None = config_entry.data.get(CONF_POLLEN_STATION_CODE)
@@ -123,7 +121,7 @@ async def async_setup_entry(
     deviceInfo = DeviceInfo(entry_type=DeviceEntryType.SERVICE, name=f"MeteoSwiss at {id_combo}", identifiers={(DOMAIN, f"swissweather-{id_combo}")})
     entities: list[SensorEntity] = [SwissWeatherSensor(postCode, deviceInfo, sensorEntry, coordinator) for sensorEntry in SENSORS]
 
-    pollenCoordinator = hass.data[DOMAIN].get(get_pollen_coordinator_key(config_entry))
+    pollenCoordinator = config_entry.runtime_data.pollen_coordinator
     if pollenStationCode and pollenCoordinator is not None:
         entities += [SwissPollenSensor(postCode, pollenStationCode, deviceInfo, sensorEntry, pollenCoordinator) for sensorEntry in POLLEN_SENSORS]
         entities += [SwissPollenLevelSensor(postCode, pollenStationCode, deviceInfo, sensorEntry, pollenCoordinator) for sensorEntry in POLLEN_SENSORS if sensorEntry.device_class is None]

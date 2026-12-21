@@ -8,7 +8,6 @@ from homeassistant.components.weather import (
     SingleCoordinatorWeatherEntity,
     WeatherEntityFeature,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     UnitOfPrecipitationDepth,
     UnitOfPressure,
@@ -19,7 +18,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import SwissWeatherDataCoordinator, get_weather_coordinator_key
+from . import SwissWeatherConfigEntry, SwissWeatherDataCoordinator
 from .const import CONF_POST_CODE, CONF_STATION_CODE, DOMAIN
 from .meteo import (
     CurrentWeather,
@@ -38,10 +37,10 @@ class SwissWeatherForecast(Forecast, total=False):
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: SwissWeatherConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    coordinator: SwissWeatherDataCoordinator = hass.data[DOMAIN][get_weather_coordinator_key(config_entry)]
+    coordinator = config_entry.runtime_data.weather_coordinator
     async_add_entities(
         [
             SwissWeather(coordinator, config_entry.data[CONF_POST_CODE], config_entry.data.get(CONF_STATION_CODE)),
