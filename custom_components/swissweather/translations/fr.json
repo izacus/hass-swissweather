@@ -1,0 +1,54 @@
+{
+    "config": {
+        "abort": {
+            "already_configured": "L'appareil est déjà configuré"
+        },
+        "error": {
+            "cannot_connect": "Échec de la connexion",
+            "invalid_auth": "Authentification invalide",
+            "unknown": "Erreur inattendue",
+            "unknown_station": "Station de mesure inconnue {station}.",
+            "no_group_values": "La station de mesure {station} ne fournit actuellement aucune valeur mesurée pour {group}. Si la station est temporairement indisponible, veuillez réessayer plus tard.",
+            "invalid_post_code": "Le code postal (NPA) doit être numérique, par ex. 1201."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "stationCode": "Station météo pour les valeurs mesurées actuelles",
+                    "postCode": "Code postal (NPA) pour les données de prévision",
+                    "pollenStationCode": "Station de mesure du pollen",
+                    "weatherWarningsNumber": "Nombre d'avis de dangers à afficher comme entités distinctes (par défaut : 1)"
+                },
+                "data_description": {
+                    "stationCode": "Facultatif. Station de mesure pour les valeurs actuelles comme le vent et les précipitations. Sans station, seule la température prévue est affichée.",
+                    "postCode": "Code postal suisse (NPA), par ex. 1201.",
+                    "pollenStationCode": "Facultatif. Station de mesure pour les concentrations polliniques actuelles."
+                }
+            },
+            "reconfigure": {
+                "data": {
+                    "stationCode": "Station météo pour les valeurs mesurées actuelles",
+                    "pollenStationCode": "Station de mesure du pollen",
+                    "weatherWarningsNumber": "Nombre d'avis de dangers à afficher comme entités distinctes (par défaut : 1)"
+                },
+                "data_description": {
+                    "stationCode": "Facultatif. Station de mesure pour les valeurs actuelles comme le vent et les précipitations. Sans station, seule la température prévue est affichée.",
+                    "pollenStationCode": "Facultatif. Station de mesure pour les concentrations polliniques actuelles."
+                },
+                "sections": {
+                    "groupStations": {
+                        "name": "Valeurs mesurées d'autres stations",
+                        "description": "Permet de reprendre un groupe de valeurs mesurées depuis une autre station de mesure. Les champs vides utilisent la station météo sélectionnée ci-dessus.",
+                        "data": {
+                            "temperatureStationCode": "Température, humidité et point de rosée",
+                            "precipitationStationCode": "Précipitations",
+                            "windStationCode": "Vent",
+                            "pressureStationCode": "Pression atmosphérique",
+                            "sunshineStationCode": "Ensoleillement et rayonnement global"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
