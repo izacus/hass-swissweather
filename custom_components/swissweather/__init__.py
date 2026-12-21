@@ -14,10 +14,10 @@ _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.WEATHER]
 
-def get_weather_coordinator_key(entry: ConfigEntry):
+def get_weather_coordinator_key(entry: ConfigEntry) -> str:
     return entry.entry_id + "-weather-coordinator"
 
-def get_pollen_coordinator_key(entry: ConfigEntry):
+def get_pollen_coordinator_key(entry: ConfigEntry) -> str:
     return entry.entry_id + "-pollen-coordinator"
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

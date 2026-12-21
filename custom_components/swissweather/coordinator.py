@@ -21,7 +21,7 @@ from .pollen import CurrentPollen, PollenClient
 
 _LOGGER = logging.getLogger(__name__)
 
-class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | None, WeatherForecast | None]]):
+class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | None, WeatherForecast | None] | None]):
     """Coordinates data loads for all sensors."""
 
     _client : MeteoClient
