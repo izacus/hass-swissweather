@@ -99,6 +99,14 @@ class TestStationOptions(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(stations[0].lat)
         self.assertIsNone(stations[0].lng)
 
+    async def test_http_error_returns_empty_station_list(self):
+        """Test non-200 HTTP response returns an empty station list."""
+        session = MagicMock()
+        session.get.return_value = make_mock_aiohttp_response(status=503, text="Service Unavailable")
+        with patch("custom_components.swissweather.config_flow.async_get_clientsession", return_value=session):
+            stations = await self.flow.async_load_station_list()
+        self.assertEqual(stations, [])
+
 
 class TestGroupStationsAgainstCurrentData(unittest.IsolatedAsyncioTestCase):
     """Test that group stations are offered and accepted only if they report values."""

@@ -247,6 +247,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         session = async_get_clientsession(self.hass)
         try:
             async with session.get(STATION_LIST_URL, timeout=REQUEST_TIMEOUT) as r:
+                if r.status != 200:
+                    _LOGGER.warning("Failed to load station list: HTTP %s", r.status)
+                    return []
                 text = await r.text(encoding=encoding)
                 lines = text.splitlines()
                 reader = csv.DictReader(lines, delimiter=';')
