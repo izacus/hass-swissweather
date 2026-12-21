@@ -193,7 +193,7 @@ class SwissWeather(SingleCoordinatorWeatherEntity[SwissWeatherDataCoordinator]):
             wind_gust_speed = self.value_or_none(meteo_forecast.windGustSpeed)
             sunshine = self.value_or_none(meteo_forecast.sunshine)
         else:
-            temperature = meteo_forecast.temperatureMax[0]
+            temperature = self.value_or_none(meteo_forecast.temperatureMax)
             wind_speed = None
             wind_bearing = None
             wind_gust_speed = None
