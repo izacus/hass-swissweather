@@ -424,6 +424,53 @@ class TestMeteoClient(unittest.IsolatedAsyncioTestCase):
         hourly = self.client._get_hourly_forecast(data)
         self.assertEqual(hourly, [])
 
+    def test_hourly_forecast_precipitation_with_nulls(self):
+        """Test hourly precipitation averaging skips null 10-minute values without crashing."""
+        data = {
+            "graph": {
+                "start": 1700000000000,
+                "temperatureMax1h": [15.0, 16.0],
+                "temperatureMean1h": [14.0, 15.0],
+                "temperatureMin1h": [13.0, 14.0],
+                "precipitation10m": [None, 2.0, 4.0, None, None, None],
+                "precipitation1h": [1.5],
+                "weatherIcon3h": [1],
+                "windDirection3h": [180],
+                "precipitationProbability3h": [20],
+                "windSpeed1h": [5.0, 6.0],
+                "gustSpeed1h": [10.0, 12.0],
+                "sunshine1h": [30, 40],
+            }
+        }
+        hourly = self.client._get_hourly_forecast(data)
+        self.assertIsNotNone(hourly)
+        self.assertEqual(len(hourly), 2)
+        self.assertEqual(hourly[0].precipitation, (3.0, "mm/h"))
+        self.assertEqual(hourly[1].precipitation, (1.5, "mm/h"))
+
+    def test_hourly_forecast_precipitation_longer_than_temperatures(self):
+        """Test negative lenDiff drops all 10-minute chunks instead of indexing from the end."""
+        data = {
+            "graph": {
+                "start": 1700000000000,
+                "temperatureMax1h": [15.0],
+                "temperatureMean1h": [14.0],
+                "temperatureMin1h": [13.0],
+                "precipitation10m": [9.0, 9.0, 9.0, 9.0, 9.0, 9.0],
+                "precipitation1h": [1.0, 2.0],
+                "weatherIcon3h": [1],
+                "windDirection3h": [180],
+                "precipitationProbability3h": [20],
+                "windSpeed1h": [5.0],
+                "gustSpeed1h": [10.0],
+                "sunshine1h": [30],
+            }
+        }
+        hourly = self.client._get_hourly_forecast(data)
+        self.assertIsNotNone(hourly)
+        self.assertEqual(len(hourly), 1)
+        self.assertEqual(hourly[0].precipitation, (1.0, "mm/h"))
+
     async def test_sunrise_sunset_corrupted_epoch(self):
         """Test sunrise and sunset epoch parsing skips corrupted entries without crashing."""
         data = {

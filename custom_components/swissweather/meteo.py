@@ -402,7 +402,7 @@ class MeteoClient:
         windSpeedList = [ (value, "km/h") for value in (graphJson.get("windSpeed1h") or [])]
         sunshineList = [ (value, "min/h") for value in (graphJson.get("sunshine1h") or [])]
 
-        precipitationList = []
+        precipitationList: list[FloatValue] = []
         precipitation10mList = graphJson.get("precipitation10m")
         precipitation1hList = graphJson.get("precipitation1h")
         if precipitation1hList and precipitation10mList:
@@ -412,16 +412,19 @@ class MeteoClient:
             # We usually have one less value in the 10m list, so append the "next" value to get a full chunk for averaging.
             precip10m.append(precipitation1hList[0])
             # Average 10m values in chunks of 6 to get hourly data.
-            precipitationList = [sum(precip10m[i:i+6]) / 6.0 for i in range(0, len(precip10m), 6)]
+            hourly_precip: list[float | None] = []
+            for i in range(0, len(precip10m), 6):
+                chunk = [v for v in precip10m[i:i+6] if v is not None]
+                hourly_precip.append(sum(chunk) / len(chunk) if chunk else None)
             # Drop the values to make the list the same size as other hourlies.
-            lenDiff = len(temperatureMeanList) - len(precipitation1hList)
-            logger.debug("Need to leave %d 10min datapoints out of %d (%d pre merge)", lenDiff, len(precipitationList), len(precip10m))
-            del precipitationList[lenDiff:]
-            logger.debug("List: %s", str(precipitationList))
+            lenDiff = max(0, len(temperatureMeanList) - len(precipitation1hList))
+            logger.debug("Need to leave %d 10min datapoints out of %d (%d pre merge)", lenDiff, len(hourly_precip), len(precip10m))
+            del hourly_precip[lenDiff:]
+            logger.debug("List: %s", str(hourly_precip))
             # Now append hourly data
-            precipitationList += precipitation1hList
+            hourly_precip += precipitation1hList
             # And convert to right data type
-            precipitationList = [(value, "mm/h") for value in precipitationList]
+            precipitationList = [(value, "mm/h") for value in hourly_precip]
             logger.debug("Calculated precipitation - %d 10-mins, %d hourlies into %d total", len(precipitation10mList), len(precipitation1hList), len(precipitationList))
 
         # We get icons only once every 3 hours so we need to expand each elemen 3-times to match
