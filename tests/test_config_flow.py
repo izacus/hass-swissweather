@@ -208,6 +208,27 @@ class TestReconfigureForm(unittest.IsolatedAsyncioTestCase):
         user_input = {"stationCode": "SMA", "weatherWarningsNumber": 1, GROUP_STATIONS_SECTION: {}}
         self.assertEqual(result["data_schema"](user_input), {**user_input, "weatherWarningsNumber": 1.0})
 
+    async def test_reconfigure_updates_entry_title(self):
+        """Test reconfiguring updates the config entry title to match the new stations."""
+        vqha80 = (FIXTURES_DIR / "vqha80_sample.csv").read_text(encoding="utf-8")
+        session = MagicMock()
+        session.get.side_effect = lambda url, **kwargs: make_mock_aiohttp_response(
+            text=vqha80 if "VQHA80" in url else STATION_LIST)
+        flow = ConfigFlow()
+        flow.hass = MagicMock()
+        flow.hass.config.latitude = None
+        flow.hass.config.longitude = None
+        entry = MagicMock(data={"postCode": "8001", "stationCode": "SMA", "pollenStationCode": "PZH"})
+        flow._get_reconfigure_entry = MagicMock(return_value=entry)
+        flow.async_update_reload_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+        with patch("custom_components.swissweather.config_flow.async_get_clientsession", return_value=session):
+            await flow.async_step_reconfigure({"weatherWarningsNumber": 1, GROUP_STATIONS_SECTION: {}})
+        flow.async_update_reload_and_abort.assert_called_once_with(
+            entry,
+            title="Weather at 8001 / No Station / No pollen station",
+            data={"postCode": "8001", "weatherWarningsNumber": 1},
+        )
+
 
 class TestUserStep(unittest.IsolatedAsyncioTestCase):
     """Test the main station in the initial step."""

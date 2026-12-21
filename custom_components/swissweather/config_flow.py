@@ -132,12 +132,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         _LOGGER.info("User chose %s", user_input)
         if CONF_WEATHER_WARNINGS_NUMBER in user_input:
             user_input[CONF_WEATHER_WARNINGS_NUMBER] = int(user_input[CONF_WEATHER_WARNINGS_NUMBER])
-        station_code = user_input.get(CONF_STATION_CODE) or "No Station"
         post_code = user_input[CONF_POST_CODE]
-        pollen_station_code = user_input.get(CONF_POLLEN_STATION_CODE)
         self._async_abort_entries_match({CONF_POST_CODE: post_code})
-        return self.async_create_entry(title=f"Weather at {post_code} / {station_code} / {pollen_station_code or 'No pollen station'}", data=user_input,
-            description=f"{user_input[CONF_POST_CODE]}")
+        return self.async_create_entry(
+            title=_entry_title(user_input),
+            data=user_input,
+            description=f"{post_code}",
+        )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -156,7 +157,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not errors:
                 errors, placeholders = validate_group_stations(data, stations, current_weather)
             if not errors:
-                return self.async_update_reload_and_abort(reconfigure_entry, data=data)
+                return self.async_update_reload_and_abort(
+                    reconfigure_entry, title=_entry_title(data), data=data
+                )
 
         station_options = self._get_weather_station_options(stations, "Temperature", use_names=True)
         pollen_station_options = await self._get_pollen_station_options()
@@ -374,6 +377,12 @@ def merge_reconfigure_input(data: Mapping[str, Any], user_input: dict[str, Any])
         else:
             merged.pop(key, None)
     return merged
+
+def _entry_title(data: Mapping[str, Any]) -> str:
+    post_code = data[CONF_POST_CODE]
+    station_code = data.get(CONF_STATION_CODE) or "No Station"
+    pollen_station_code = data.get(CONF_POLLEN_STATION_CODE) or "No pollen station"
+    return f"Weather at {post_code} / {station_code} / {pollen_station_code}"
 
 def _station_name(names_by_code: dict[str, str], code: str | None) -> str | None:
     if code is None:
