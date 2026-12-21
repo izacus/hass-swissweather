@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from decimal import Decimal
-import logging
 from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+from enum import Enum
+import logging
+from typing import Any
 
 from propcache.api import cached_property
 
@@ -45,7 +48,7 @@ from .const import (
     CONF_WEATHER_WARNINGS_NUMBER,
     DOMAIN,
 )
-from .meteo import CurrentWeather, Warning, WarningLevel, WarningType
+from .meteo import CurrentWeather, FloatValue, Warning, WarningLevel, WarningType, WeatherForecast
 from .pollen import CurrentPollen, PollenLevel, get_pollen_level
 
 _LOGGER = logging.getLogger(__name__)
@@ -54,19 +57,19 @@ _LOGGER = logging.getLogger(__name__)
 class SwissWeatherSensorEntry:
     key: str
     description: str
-    data_function: Callable[[CurrentWeather], StateType | Decimal]
-    native_unit: str
+    data_function: Callable[[CurrentWeather], StateType | datetime | Decimal]
+    native_unit: str | None
     device_class: SensorDeviceClass
-    state_class: SensorStateClass
+    state_class: SensorStateClass | None
 
 @dataclass
 class SwissPollenSensorEntry:
     key: str
     description: str
-    data_function: Callable[[CurrentPollen], StateType | Decimal]
+    data_function: Callable[[CurrentPollen], StateType | datetime | Decimal]
     device_class: SensorDeviceClass | None
 
-def first_or_none(value):
+def first_or_none(value: FloatValue | None) -> float | None:
     if value is None or len(value) < 1:
         return None
     return value[0]
@@ -105,9 +108,9 @@ async def async_setup_entry(
 ) -> None:
     coordinator: SwissWeatherDataCoordinator = hass.data[DOMAIN][get_weather_coordinator_key(config_entry)]
     postCode: str = config_entry.data[CONF_POST_CODE]
-    stationCode: str = config_entry.data.get(CONF_STATION_CODE)
-    pollenStationCode: str = config_entry.data.get(CONF_POLLEN_STATION_CODE)
-    numberOfWeatherWarnings: int = config_entry.data.get(CONF_WEATHER_WARNINGS_NUMBER)
+    stationCode: str | None = config_entry.data.get(CONF_STATION_CODE)
+    pollenStationCode: str | None = config_entry.data.get(CONF_POLLEN_STATION_CODE)
+    numberOfWeatherWarnings: int | None = config_entry.data.get(CONF_WEATHER_WARNINGS_NUMBER)
     # Backwards compat
     if numberOfWeatherWarnings is None:
         numberOfWeatherWarnings = 1
@@ -119,7 +122,7 @@ async def async_setup_entry(
     else:
         id_combo = f"{postCode}-{stationCode}"
     deviceInfo = DeviceInfo(entry_type=DeviceEntryType.SERVICE, name=f"MeteoSwiss at {id_combo}", identifiers={(DOMAIN, f"swissweather-{id_combo}")})
-    entities: list[SwissWeatherSensor|SwissPollenSensor] = [SwissWeatherSensor(postCode, deviceInfo, sensorEntry, coordinator) for sensorEntry in SENSORS]
+    entities: list[SensorEntity] = [SwissWeatherSensor(postCode, deviceInfo, sensorEntry, coordinator) for sensorEntry in SENSORS]
 
     pollenCoordinator = hass.data[DOMAIN].get(get_pollen_coordinator_key(config_entry))
     if pollenStationCode and pollenCoordinator is not None:
@@ -148,7 +151,7 @@ class SwissWeatherSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorE
         self._attr_attribution = "Source: MeteoSwiss"
 
     @property
-    def native_value(self) -> StateType | Decimal: # type: ignore
+    def native_value(self) -> StateType | datetime | Decimal:
         if self.coordinator.data is None:
             return None
         currentState = self.coordinator.data[0]
@@ -156,19 +159,19 @@ class SwissWeatherSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorE
             return None
         return self._sensor_entry.data_function(currentState)
 
-def get_warning_enum_to_name(value):
-    if value is None:
-        return None
+def get_warning_enum_to_name(value: Enum) -> str:
     return value.name.replace('_', ' ').capitalize()
 
-def get_warnings_from_coordinator(coordinator_data) -> list[Warning] | None:
+def get_warnings_from_coordinator(
+    coordinator_data: tuple[CurrentWeather | None, WeatherForecast | None] | None,
+) -> list[Warning] | None:
     if coordinator_data is None or len(coordinator_data) < 2:
         return None
     if coordinator_data[1] is None:
         return None
     return coordinator_data[1].warnings
 
-def get_color_for_warning_level(level: WarningLevel) -> str:
+def get_color_for_warning_level(level: WarningLevel | None) -> str:
     """Returns icon color for the corresponding warning level."""
     if level is None:
         return "gray"
@@ -204,7 +207,7 @@ class SwissWeatherWarningsSensor(CoordinatorEntity[SwissWeatherDataCoordinator],
         return len(warnings)
 
     @property
-    def extra_state_attributes(self) -> dict[str, any] | None:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return additional state attributes."""
         warnings = get_warnings_from_coordinator(self.coordinator.data)
         if warnings is None:
@@ -224,7 +227,7 @@ class SwissWeatherWarningsSensor(CoordinatorEntity[SwissWeatherDataCoordinator],
                  'warning_links': links }
 
     @cached_property
-    def icon(self):
+    def icon(self) -> str:
         return "mdi:alert"
 
 class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorEntity):
@@ -270,7 +273,7 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
         return get_warning_enum_to_name(warning.warningType)
 
     @property
-    def extra_state_attributes(self) -> dict[str, any] | None:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return additional state attributes."""
         warning = self._get_warning()
         if warning is None:
@@ -294,7 +297,7 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
         return warning is not None
 
     @cached_property
-    def icon(self):
+    def icon(self) -> str:
         return "mdi:alert"
 
 class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorEntity):
@@ -343,7 +346,7 @@ class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoo
         return warning is not None
 
     @property
-    def extra_state_attributes(self) -> dict[str, any] | None:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return additional state attributes."""
         warning = self._get_warning()
         if warning is None:
@@ -354,15 +357,15 @@ class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoo
         }
 
     @cached_property
-    def icon(self):
+    def icon(self) -> str:
         return "mdi:alert"
 
 class SwissPollenSensor(CoordinatorEntity[SwissPollenDataCoordinator], SensorEntity):
 
     def __init__(self, post_code:str, station_code: str, device_info: DeviceInfo, sensor_entry:SwissPollenSensorEntry, coordinator:SwissPollenDataCoordinator) -> None:
         super().__init__(coordinator)
-        state_class = SensorStateClass.MEASUREMENT
-        unit = "p/m³"
+        state_class: SensorStateClass | None = SensorStateClass.MEASUREMENT
+        unit: str | None = "p/m³"
         if sensor_entry.device_class is SensorDeviceClass.TIMESTAMP:
             state_class = None
             unit = None
@@ -379,14 +382,14 @@ class SwissPollenSensor(CoordinatorEntity[SwissPollenDataCoordinator], SensorEnt
         self._attr_attribution = "Source: MeteoSwiss"
 
     @property
-    def native_value(self) -> StateType | Decimal:
+    def native_value(self) -> StateType | datetime | Decimal:
         if self.coordinator.data is None:
             return None
         currentState = self.coordinator.data
         return self._sensor_entry.data_function(currentState)
 
     @cached_property
-    def icon(self):
+    def icon(self) -> str:
         return "mdi:flower-pollen"
 
 def get_color_for_pollen_level(level: PollenLevel | None) -> str:
@@ -419,20 +422,22 @@ class SwissPollenLevelSensor(CoordinatorEntity[SwissPollenDataCoordinator], Sens
             return None
         currentState = self.coordinator.data
         value = self._sensor_entry.data_function(currentState)
+        if not isinstance(value, (int, float)):
+            return None
         return get_pollen_level(value, self._sensor_entry.key)
 
     @property
-    def extra_state_attributes(self) -> dict[str, any] | None:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return additional state attributes."""
         if self.coordinator.data is None:
             return None
         currentState = self.coordinator.data
         value = self._sensor_entry.data_function(currentState)
-        level = get_pollen_level(value, self._sensor_entry.key)
+        level = get_pollen_level(value, self._sensor_entry.key) if isinstance(value, (int, float)) else None
         return {
             'icon_color': get_color_for_pollen_level(level)
         }
 
     @cached_property
-    def icon(self):
+    def icon(self) -> str:
         return "mdi:flower-pollen-outline"
