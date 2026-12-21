@@ -36,7 +36,7 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
         self._client = MeteoClient(session, hass.config.language)
         update_interval = timedelta(minutes=10)
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=config_entry,
-                         update_interval=update_interval, always_update=False)
+                         update_interval=update_interval)
 
     async def _async_update_data(self) -> tuple[CurrentWeather | None, WeatherForecast | None]:
         if self._station_code is None:
