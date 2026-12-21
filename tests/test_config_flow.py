@@ -45,6 +45,13 @@ class TestMergeReconfigureInput(unittest.TestCase):
             {"stationCode": "SMA", GROUP_STATIONS_SECTION: {"pressureStationCode": "KLO"}})
         self.assertEqual(data, {"postCode": "8001", "stationCode": "SMA", "pressureStationCode": "KLO"})
 
+    def test_cleared_main_and_pollen_stations_are_removed(self):
+        """Test clearing main weather station or pollen station removes them from entry data."""
+        data = merge_reconfigure_input(
+            {"postCode": "8001", "stationCode": "SMA", "pollenStationCode": "PZH"},
+            {"weatherWarningsNumber": 1, GROUP_STATIONS_SECTION: {}})
+        self.assertEqual(data, {"postCode": "8001", "weatherWarningsNumber": 1})
+
 
 class TestStationOptions(unittest.IsolatedAsyncioTestCase):
     """Test loading and filtering of the station list."""

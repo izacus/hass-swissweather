@@ -351,6 +351,9 @@ def merge_reconfigure_input(data: Mapping[str, Any], user_input: dict[str, Any])
     user_input = dict(user_input)
     group_input = user_input.pop(GROUP_STATIONS_SECTION, {})
     merged = {**data, **user_input}
+    for key in (CONF_STATION_CODE, CONF_POLLEN_STATION_CODE):
+        if not user_input.get(key):
+            merged.pop(key, None)
     for key in CONF_GROUP_STATION_CODES.values():
         if group_input.get(key):
             merged[key] = group_input[key]
