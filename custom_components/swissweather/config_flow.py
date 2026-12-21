@@ -125,6 +125,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
 
         _LOGGER.info("User chose %s", user_input)
+        if CONF_WEATHER_WARNINGS_NUMBER in user_input:
+            user_input[CONF_WEATHER_WARNINGS_NUMBER] = int(user_input[CONF_WEATHER_WARNINGS_NUMBER])
         station_code = user_input.get(CONF_STATION_CODE) or "No Station"
         post_code = user_input.get(CONF_POST_CODE)
         pollen_station_code = user_input.get(CONF_POLLEN_STATION_CODE)
@@ -360,6 +362,8 @@ def merge_reconfigure_input(data: Mapping[str, Any], user_input: dict[str, Any])
     for key in (CONF_STATION_CODE, CONF_POLLEN_STATION_CODE):
         if not user_input.get(key):
             merged.pop(key, None)
+    if merged.get(CONF_WEATHER_WARNINGS_NUMBER) is not None:
+        merged[CONF_WEATHER_WARNINGS_NUMBER] = int(merged[CONF_WEATHER_WARNINGS_NUMBER])
     for key in CONF_GROUP_STATION_CODES.values():
         if group_input.get(key):
             merged[key] = group_input[key]
