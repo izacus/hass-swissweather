@@ -181,6 +181,8 @@ def get_color_for_warning_level(level: WarningLevel) -> str:
 class SwissWeatherWarningsSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorEntity):
     """Shows count of current alterts and their content as attributes."""
 
+    _unrecorded_attributes = frozenset({MATCH_ALL})
+
     def __init__(self, post_code:str, device_info: DeviceInfo, coordinator:SwissWeatherDataCoordinator) -> None:
         super().__init__(coordinator)
         self.entity_description = SensorEntityDescription(key="warnings",
@@ -190,8 +192,6 @@ class SwissWeatherWarningsSensor(CoordinatorEntity[SwissWeatherDataCoordinator],
         self._attr_device_info = device_info
         self._attr_attribution = "Source: MeteoSwiss"
         self._attr_suggested_display_precision = 0
-        # We don't want recorder to record any attributes because that will explode the database.
-        self._entity_component_unrecorded_attributes = MATCH_ALL
 
     @property
     def native_value(self) -> StateType | Decimal:
@@ -230,6 +230,7 @@ class SwissWeatherWarningsSensor(CoordinatorEntity[SwissWeatherDataCoordinator],
 class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorEntity):
     """Shows type and detail of a weather warning."""
 
+    _unrecorded_attributes = frozenset({MATCH_ALL})
     index = 0
 
     def __init__(self, post_code:str, index:int, device_info: DeviceInfo, coordinator:SwissWeatherDataCoordinator) -> None:
@@ -252,7 +253,6 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
         self._attr_device_info = device_info
         self._attr_attribution = "Source: MeteoSwiss"
         self._attr_options = [get_warning_enum_to_name(warningType) for warningType in WarningType]
-        self._entity_component_unrecorded_attributes = MATCH_ALL
 
     def _get_warning(self) -> Warning | None:
         warnings = get_warnings_from_coordinator(self.coordinator.data)
@@ -399,6 +399,8 @@ def get_color_for_pollen_level(level: PollenLevel | None) -> str:
 
 class SwissPollenLevelSensor(CoordinatorEntity[SwissPollenDataCoordinator], SensorEntity):
 
+    _unrecorded_attributes = frozenset({MATCH_ALL})
+
     def __init__(self, post_code:str, station_code: str, device_info: DeviceInfo, sensor_entry:SwissPollenSensorEntry, coordinator:SwissPollenDataCoordinator) -> None:
         super().__init__(coordinator)
         self.entity_description = SensorEntityDescription(key=sensor_entry.key,
@@ -410,7 +412,6 @@ class SwissPollenLevelSensor(CoordinatorEntity[SwissPollenDataCoordinator], Sens
         self._attr_device_info = device_info
         self._attr_options = [PollenLevel.NONE, PollenLevel.LOW, PollenLevel.MEDIUM, PollenLevel.STRONG, PollenLevel.VERY_STRONG]
         self._attr_attribution = "Source: MeteoSwiss"
-        self._entity_component_unrecorded_attributes = MATCH_ALL
 
     @property
     def native_value(self) -> StateType | Decimal:
