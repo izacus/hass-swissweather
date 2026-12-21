@@ -1,0 +1,54 @@
+{
+    "config": {
+        "abort": {
+            "already_configured": "Gerät ist bereits konfiguriert"
+        },
+        "error": {
+            "cannot_connect": "Verbindung fehlgeschlagen",
+            "invalid_auth": "Ungültige Authentifizierung",
+            "unknown": "Unerwarteter Fehler",
+            "unknown_station": "Unbekannte Messstation {station}.",
+            "no_group_values": "Die Messstation {station} liefert derzeit keine Messwerte für {group}. Falls die Station nur vorübergehend ausgefallen ist, versuche es später erneut.",
+            "invalid_post_code": "Die Postleitzahl muss numerisch sein, z. B. 8001."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "stationCode": "Wetterstation für aktuelle Messwerte",
+                    "postCode": "Postleitzahl für Prognosedaten",
+                    "pollenStationCode": "Pollenmessstation",
+                    "weatherWarningsNumber": "Anzahl Wetterwarnungen als separate Entitäten (Standard: 1)"
+                },
+                "data_description": {
+                    "stationCode": "Optional. Messstation für aktuelle Messwerte wie Wind und Niederschlag. Ohne Auswahl wird nur die Prognosetemperatur angezeigt.",
+                    "postCode": "Schweizer Postleitzahl, z. B. 8001.",
+                    "pollenStationCode": "Optional. Pollenmessstation für aktuelle Pollenwerte."
+                }
+            },
+            "reconfigure": {
+                "data": {
+                    "stationCode": "Wetterstation für aktuelle Messwerte",
+                    "pollenStationCode": "Pollenmessstation",
+                    "weatherWarningsNumber": "Anzahl Wetterwarnungen als separate Entitäten (Standard: 1)"
+                },
+                "data_description": {
+                    "stationCode": "Optional. Messstation für aktuelle Messwerte wie Wind und Niederschlag. Ohne Auswahl wird nur die Prognosetemperatur angezeigt.",
+                    "pollenStationCode": "Optional. Pollenmessstation für aktuelle Pollenwerte."
+                },
+                "sections": {
+                    "groupStations": {
+                        "name": "Messwerte anderer Stationen",
+                        "description": "Optional kann eine Messwertgruppe von einer anderen Messstation bezogen werden. Leere Felder verwenden die oben gewählte Wetterstation.",
+                        "data": {
+                            "temperatureStationCode": "Temperatur, Luftfeuchtigkeit und Taupunkt",
+                            "precipitationStationCode": "Niederschlag",
+                            "windStationCode": "Wind",
+                            "pressureStationCode": "Luftdruck",
+                            "sunshineStationCode": "Sonnenscheindauer und Globalstrahlung"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
