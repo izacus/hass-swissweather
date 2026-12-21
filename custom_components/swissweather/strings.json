@@ -1,20 +1,54 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "data": {
-          "stationCode": "Code of the weather station",
-          "postNumber": "Post number of your location"
-        }
-      }
+    "abort": {
+      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
     },
     "error": {
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
       "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
-      "unknown": "[%key:common::config_flow::error::unknown%]"
+      "unknown": "[%key:common::config_flow::error::unknown%]",
+      "unknown_station": "Unknown station {station}.",
+      "no_group_values": "Station {station} currently reports no values for {group}. If the station is only temporarily down, try again later.",
+      "invalid_post_code": "Postal code must be numeric, e.g. 8001."
     },
-    "abort": {
-      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
+    "step": {
+      "user": {
+        "data": {
+          "stationCode": "Weather station for current weather state",
+          "postCode": "Postal code for forecast data",
+          "pollenStationCode": "Pollen measuring station",
+          "weatherWarningsNumber": "Number of weather warnings to show as separate entities (default: 1)"
+        },
+        "data_description": {
+          "stationCode": "Optional. Measuring station for current values like wind and precipitation. Without one, only the forecast temperature is shown.",
+          "postCode": "Swiss postal code, e.g. 8001.",
+          "pollenStationCode": "Optional. Station for current pollen counts."
+        }
+      },
+      "reconfigure": {
+        "data": {
+          "stationCode": "Weather station for current weather state",
+          "pollenStationCode": "Pollen measuring station",
+          "weatherWarningsNumber": "Number of weather warnings to show as separate entities (default: 1)"
+        },
+        "data_description": {
+          "stationCode": "Optional. Measuring station for current values like wind and precipitation. Without one, only the forecast temperature is shown.",
+          "pollenStationCode": "Optional. Station for current pollen counts."
+        },
+        "sections": {
+          "groupStations": {
+            "name": "Measurements from other stations",
+            "description": "Optionally take a group of measurements from a different station. Empty fields use the weather station above.",
+            "data": {
+              "temperatureStationCode": "Temperature, humidity and dew point",
+              "precipitationStationCode": "Precipitation",
+              "windStationCode": "Wind",
+              "pressureStationCode": "Pressure",
+              "sunshineStationCode": "Sunshine and global radiation"
+            }
+          }
+        }
+      }
     }
   }
 }
