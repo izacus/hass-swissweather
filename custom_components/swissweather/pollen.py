@@ -1,3 +1,4 @@
+import asyncio
 import csv
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -118,15 +119,13 @@ class PollenClient:
         return stations
 
     async def async_get_current_pollen_for_station(self, stationAbbrev: str) -> CurrentPollen | None:
-        timestamp = None
         unit = "p/m³"
         types = ["birke", "graeser", "erle", "hasel", "buche", "esche", "eiche"]
-        values = []
-        for t in types:
-            value, ts = await self.async_get_current_pollen_for_station_type(stationAbbrev, t)
-            if timestamp is None and ts is not None:
-                timestamp = ts
-            values.append(value)
+        results = await asyncio.gather(
+            *(self.async_get_current_pollen_for_station_type(stationAbbrev, t) for t in types)
+        )
+        values = [value for value, _ in results]
+        timestamp = next((ts for _, ts in results if ts is not None), None)
         if all(v is None for v in values):
             return None
 
