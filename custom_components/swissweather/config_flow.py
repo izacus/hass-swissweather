@@ -81,8 +81,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         placeholders: dict[str, str] = {}
         stations: list[WeatherStation] | None = None
         if user_input is not None:
-            stations = await self.async_load_station_list()
-            errors, placeholders = validate_main_station(user_input, stations)
+            post_code = str(user_input.get(CONF_POST_CODE, "")).strip()
+            if not post_code.isdigit():
+                errors[CONF_POST_CODE] = "invalid_post_code"
+            else:
+                user_input[CONF_POST_CODE] = post_code
+                stations = await self.async_load_station_list()
+                errors, placeholders = validate_main_station(user_input, stations)
         if user_input is None or errors:
             try:
                 if stations is None:
@@ -128,7 +133,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if CONF_WEATHER_WARNINGS_NUMBER in user_input:
             user_input[CONF_WEATHER_WARNINGS_NUMBER] = int(user_input[CONF_WEATHER_WARNINGS_NUMBER])
         station_code = user_input.get(CONF_STATION_CODE) or "No Station"
-        post_code = user_input.get(CONF_POST_CODE)
+        post_code = user_input[CONF_POST_CODE]
         pollen_station_code = user_input.get(CONF_POLLEN_STATION_CODE)
         self._async_abort_entries_match({CONF_POST_CODE: post_code})
         return self.async_create_entry(title=f"Weather at {post_code} / {station_code} / {pollen_station_code or 'No pollen station'}", data=user_input,

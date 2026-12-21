@@ -237,3 +237,9 @@ class TestUserStep(unittest.IsolatedAsyncioTestCase):
         self.flow.async_create_entry.assert_not_called()
         self.assertEqual(result["errors"], {"base": "unknown_station"})
         self.assertEqual(result["description_placeholders"], {"station": "Fluntern"})
+
+    async def test_non_numeric_post_code_shows_error(self):
+        """Test a non-numeric postal code is rejected."""
+        result = await self.flow.async_step_user({"postCode": "Zurich", "weatherWarningsNumber": 1})
+        self.flow.async_create_entry.assert_not_called()
+        self.assertEqual(result["errors"], {"postCode": "invalid_post_code"})
