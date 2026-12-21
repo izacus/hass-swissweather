@@ -28,6 +28,12 @@ from .meteo import (
 
 _LOGGER = logging.getLogger(__name__)
 
+
+class SwissWeatherForecast(Forecast, total=False):
+    """Forecast dictionary extended with hourly sunshine duration."""
+
+    sunshine: float | None
+
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: ConfigEntry,
@@ -193,13 +199,18 @@ class SwissWeather(SingleCoordinatorWeatherEntity[SwissWeatherDataCoordinator]):
             wind_gust_speed = None
             sunshine = None
 
-        return Forecast(condition=meteo_forecast.condition,
-                datetime=meteo_forecast.timestamp.isoformat(),
-                precipitation=self.value_or_none(meteo_forecast.precipitation),
-                precipitation_probability=self.value_or_none(meteo_forecast.precipitationProbability),
-                temperature=temperature,
-                templow=self.value_or_none(meteo_forecast.temperatureMin),
-                wind_speed=wind_speed,
-                wind_gust_speed=wind_gust_speed,
-                wind_bearing=wind_bearing,
-                sunshine=sunshine)
+        precip_prob = self.value_or_none(meteo_forecast.precipitationProbability)
+        forecast: SwissWeatherForecast = {
+            "condition": meteo_forecast.condition,
+            "datetime": meteo_forecast.timestamp.isoformat(),
+            "native_precipitation": self.value_or_none(meteo_forecast.precipitation),
+            "precipitation_probability": round(precip_prob) if precip_prob is not None else None,
+            "native_temperature": temperature,
+            "native_templow": self.value_or_none(meteo_forecast.temperatureMin),
+            "native_wind_speed": wind_speed,
+            "native_wind_gust_speed": wind_gust_speed,
+            "wind_bearing": wind_bearing,
+        }
+        if sunshine is not None:
+            forecast["sunshine"] = sunshine
+        return forecast

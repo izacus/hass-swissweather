@@ -51,15 +51,15 @@ class TestSwissWeatherForecast(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(forecast), 1)
         self.assertEqual(forecast[0]["datetime"], self.timestamp.isoformat())
         self.assertEqual(forecast[0]["condition"], "sunny")
-        self.assertEqual(forecast[0]["temperature"], 17.0)
+        self.assertEqual(forecast[0]["native_temperature"], 17.0)
 
     async def test_daily_forecast(self):
         """Test the daily forecast."""
         forecast = await self.entity.async_forecast_daily()
         self.assertEqual(len(forecast), 1)
         self.assertEqual(forecast[0]["condition"], "rainy")
-        self.assertEqual(forecast[0]["temperature"], 20.0)
-        self.assertEqual(forecast[0]["templow"], 9.0)
+        self.assertEqual(forecast[0]["native_temperature"], 20.0)
+        self.assertEqual(forecast[0]["native_templow"], 9.0)
 
     async def test_no_forecast(self):
         """Test that forecasts are None without data."""
