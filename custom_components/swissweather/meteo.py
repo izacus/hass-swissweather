@@ -310,8 +310,11 @@ class MeteoClient:
         hourlyForecast = self._get_hourly_forecast(forecastJson)
         warnings = self._get_weather_warnings(forecastJson)
 
+        graph = forecastJson.get("graph")
+        graph_dict = graph if isinstance(graph, dict) else {}
+
         sunrises = None
-        sunriseJson = forecastJson.get("graph", {}).get("sunrise", None)
+        sunriseJson = graph_dict.get("sunrise")
         if sunriseJson is not None and isinstance(sunriseJson, list):
             sunrises = []
             for epoch in sunriseJson:
@@ -321,7 +324,7 @@ class MeteoClient:
                     pass
 
         sunsets = None
-        sunsetJson = forecastJson.get("graph", {}).get("sunset", None)
+        sunsetJson = graph_dict.get("sunset")
         if sunsetJson is not None and isinstance(sunsetJson, list):
             sunsets = []
             for epoch in sunsetJson:
@@ -333,10 +336,9 @@ class MeteoClient:
         return WeatherForecast(currentState, dailyForecast, hourlyForecast, sunrises, sunsets, warnings)
 
     def _get_current_state(self, forecastJson: dict[str, Any]) -> CurrentState | None:
-        if "currentWeather" not in forecastJson:
+        currentWeather = forecastJson.get("currentWeather")
+        if not isinstance(currentWeather, dict):
             return None
-
-        currentWeather = forecastJson.get('currentWeather', {})
 
         currentIcon = to_int(currentWeather.get('iconV2', None))
         if currentIcon == MISSING_VALUE_SENTINEL:

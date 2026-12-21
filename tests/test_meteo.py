@@ -519,6 +519,30 @@ class TestMeteoClient(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(forecast.sunset)
         self.assertEqual(len(forecast.sunset), 1)
 
+    async def test_forecast_null_current_weather_and_graph(self):
+        """Test explicit null currentWeather and graph fields still return the rest of the forecast."""
+        data = {
+            "currentWeather": None,
+            "graph": None,
+            "forecast": [
+                {
+                    "dayDate": "2026-10-04",
+                    "iconDay": 1,
+                    "temperatureMax": 20.0,
+                    "temperatureMin": 10.0,
+                }
+            ],
+            "warnings": [],
+        }
+        self.client._async_get_forecast_json = AsyncMock(return_value=data)
+        forecast = await self.client.async_get_forecast("8001")
+        self.assertIsNotNone(forecast)
+        self.assertIsNone(forecast.current)
+        self.assertIsNone(forecast.hourlyForecast)
+        self.assertIsNone(forecast.sunrise)
+        self.assertIsNone(forecast.sunset)
+        self.assertEqual(len(forecast.dailyForecast), 1)
+
     def test_weather_warnings_corrupted_entries(self):
         """Test warning list with non-dict items, corrupted dates, and malformed links."""
         data = {
