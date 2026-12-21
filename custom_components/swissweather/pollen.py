@@ -93,6 +93,15 @@ class PollenClient:
     def __init__(self, session: aiohttp.ClientSession, language: str | None = DEFAULT_LANGUAGE) -> None:
         self.session = session
         self.language = to_meteoswiss_language(language)
+        self._missing_data_logged: set[tuple[str, str]] = set()
+
+    def _log_missing_data(self, station_abbrev: str, pollen_key: str, message: str, *args: object) -> None:
+        key = (station_abbrev.lower(), pollen_key)
+        if key not in self._missing_data_logged:
+            self._missing_data_logged.add(key)
+            logger.warning(message, *args)
+        else:
+            logger.debug(message, *args)
 
     async def async_get_pollen_station_list(self) -> list[StationInfo] | None:
         station_list = await self._async_get_csv_rows_for_url(POLLEN_STATIONS_URL, encoding='latin-1')
@@ -162,28 +171,38 @@ class PollenClient:
                 stations = pollenJson.get("stations")
                 if not isinstance(stations, list):
                     return (None, None)
+                found = False
                 for station in stations:
                     if not isinstance(station, dict):
                         continue
                     station_id = station.get("id")
                     if not station_id or not isinstance(station_id, str) or station_id.lower() != stationAbbrev.lower():
                         continue
+                    found = True
                     current = station.get("current")
                     if not isinstance(current, dict):
-                        logger.warning("No current data for %s in dataset for %s!", stationAbbrev, pollenKey)
+                        self._log_missing_data(
+                            stationAbbrev, pollenKey,
+                            "No current data for %s in dataset for %s!", stationAbbrev, pollenKey,
+                        )
                         continue
                     timestamp_val = current.get("date")
                     if timestamp_val is None:
-                        logger.warning("No timestamp for %s in dataset for %s!", stationAbbrev, pollenKey)
+                        self._log_missing_data(
+                            stationAbbrev, pollenKey,
+                            "No timestamp for %s in dataset for %s!", stationAbbrev, pollenKey,
+                        )
                         continue
                     try:
                         timestamp = datetime.fromtimestamp(float(timestamp_val) / 1000, UTC)
                     except (ValueError, TypeError, OSError):
                         logger.warning("Failed to parse date %s for %s!", timestamp_val, stationAbbrev)
                         continue
+                    self._missing_data_logged.discard((stationAbbrev.lower(), pollenKey))
                     value = to_float(current.get("value"))
                     return (value, timestamp)
-                logger.warning("Couldn't find %s in dataset for %s!", stationAbbrev, pollenKey)
+                if not found:
+                    logger.warning("Couldn't find %s in dataset for %s!", stationAbbrev, pollenKey)
                 return (None, None)
         except (aiohttp.ClientError, TimeoutError, ValueError):
             logger.exception("Connection failure or malformed JSON.")
