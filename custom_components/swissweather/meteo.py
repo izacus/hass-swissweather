@@ -478,6 +478,12 @@ class MeteoClient:
                 except ValueError:
                     type = WarningType.UNKNOWN
 
+                try:
+                    level = WarningLevel(warningLevel)
+                except ValueError:
+                    logger.warning("Unknown warning level %s, skipping warning", warningLevel)
+                    continue
+
                 links = warningJson.get("links") or []
                 links_parsed = [
                     (link.get("text"), link.get("url"))
@@ -487,7 +493,7 @@ class MeteoClient:
 
                 warning = Warning(
                     type,
-                    WarningLevel(warningLevel),
+                    level,
                     warningJson.get("text"),
                     warningJson.get("htmlText"),
                     bool(warningJson.get("outlook")),

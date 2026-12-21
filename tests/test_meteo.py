@@ -260,6 +260,34 @@ class TestMeteoClient(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(warnings[0].warningType, WarningType.UNKNOWN)
         self.assertEqual(warnings[0].warningLevel, WarningLevel.MODERATE_HAZARD)
 
+    def test_weather_warnings_unknown_level_skipped(self):
+        """Test that unknown warning levels are skipped cleanly without logging an exception."""
+        data = {
+            "warnings": [
+                {
+                    "warnType": 1,
+                    "warnLevel": 99,
+                    "text": "Unknown level warning",
+                    "htmlText": "Unknown level warning",
+                    "outlook": False,
+                    "links": [],
+                },
+                {
+                    "warnType": 2,
+                    "warnLevel": 3,
+                    "text": "Valid warning",
+                    "htmlText": "Valid warning",
+                    "outlook": False,
+                    "links": [],
+                },
+            ]
+        }
+        with self.assertLogs("custom_components.swissweather.meteo", level="WARNING") as logs:
+            warnings = self.client._get_weather_warnings(data)
+        self.assertEqual(len(warnings), 1)
+        self.assertEqual(warnings[0].warningLevel, WarningLevel.SIGNIFICANT_HAZARD)
+        self.assertTrue(any("Unknown warning level 99" in msg for msg in logs.output))
+
     async def test_csv_connection_failure(self):
         """Test graceful error handling when CSV fetch raises aiohttp.ClientError."""
         self.mock_session.get.side_effect = aiohttp.ClientError("Network down")
