@@ -7,8 +7,14 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
-from .const import CONF_POLLEN_STATION_CODE
+from .const import (
+    CONF_POLLEN_STATION_CODE,
+    CONF_POST_CODE,
+    CONF_STATION_CODE,
+    DOMAIN,
+)
 from .coordinator import SwissPollenDataCoordinator, SwissWeatherDataCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,6 +50,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: SwissWeatherConfigEntry)
 
     _LOGGER.debug("Bootstrapped entry %s", entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    post_code = entry.data[CONF_POST_CODE]
+    station_code = entry.data.get(CONF_STATION_CODE)
+    id_combo = f"{post_code}" if station_code is None else f"{post_code}-{station_code}"
+    current_identifier = (DOMAIN, f"swissweather-{id_combo}")
+    device_registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
+        if current_identifier not in device.identifiers:
+            device_registry.async_remove_device(device.id)
+
     return True
 
 
