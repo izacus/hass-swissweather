@@ -13,6 +13,8 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from custom_components.swissweather.meteo import Warning, WarningLevel, WarningType
 from custom_components.swissweather.sensor import (
+    POLLEN_SENSORS,
+    SwissPollenSensor,
     SwissWeatherSingleWarningLevelSensor,
     SwissWeatherSingleWarningSensor,
 )
@@ -48,3 +50,20 @@ class TestSwissWeatherWarningAvailability(unittest.TestCase):
         self.coordinator.last_update_success = False
         self.assertFalse(self.warning_sensor.available)
         self.assertFalse(self.level_sensor.available)
+
+
+class TestSwissPollenSensorPrecision(unittest.TestCase):
+    """Test suggested display precision on pollen sensors."""
+
+    def test_timestamp_sensor_has_no_display_precision(self):
+        """Test pollen timestamp sensor does not set suggested display precision."""
+        device_info = DeviceInfo(identifiers={("swissweather", "swissweather-8001-SMA")})
+        coordinator = MagicMock(data=None)
+        timestamp_entry = next(entry for entry in POLLEN_SENSORS if entry.key == "pollen-time")
+        birch_entry = next(entry for entry in POLLEN_SENSORS if entry.key == "birch")
+
+        timestamp_sensor = SwissPollenSensor("8001", "PZH", device_info, timestamp_entry, coordinator)
+        birch_sensor = SwissPollenSensor("8001", "PZH", device_info, birch_entry, coordinator)
+
+        self.assertIsNone(timestamp_sensor.suggested_display_precision)
+        self.assertEqual(birch_sensor.suggested_display_precision, 0)

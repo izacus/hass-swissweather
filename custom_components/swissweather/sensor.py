@@ -378,7 +378,8 @@ class SwissPollenSensor(CoordinatorEntity[SwissPollenDataCoordinator], SensorEnt
         self._attr_unique_id = f"pollen-{post_code}.{sensor_entry.key}"
         self._attr_device_info = device_info
         self._attr_device_class = sensor_entry.device_class
-        self._attr_suggested_display_precision = 0
+        if sensor_entry.device_class is not SensorDeviceClass.TIMESTAMP:
+            self._attr_suggested_display_precision = 0
         self._attr_attribution = "Source: MeteoSwiss"
 
     @property
