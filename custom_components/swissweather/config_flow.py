@@ -79,11 +79,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Handle the initial step."""
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
+        stations: list[WeatherStation] | None = None
         if user_input is not None:
-            errors, placeholders = validate_main_station(user_input, await self.async_load_station_list())
+            stations = await self.async_load_station_list()
+            errors, placeholders = validate_main_station(user_input, stations)
         if user_input is None or errors:
             try:
-                stations = await self.async_load_station_list()
+                if stations is None:
+                    stations = await self.async_load_station_list()
                 station_options = self._get_weather_station_options(stations, "Temperature", use_names=True)
                 pollen_station_options = await self._get_pollen_station_options()
 
@@ -126,7 +129,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         post_code = user_input.get(CONF_POST_CODE)
         pollen_station_code = user_input.get(CONF_POLLEN_STATION_CODE)
         self._async_abort_entries_match({CONF_POST_CODE: post_code})
-        return self.async_create_entry(title=f"Weather at {post_code} / {station_code or "No weather station"} / {pollen_station_code or "No pollen station"}", data=user_input,
+        return self.async_create_entry(title=f"Weather at {post_code} / {station_code} / {pollen_station_code or 'No pollen station'}", data=user_input,
             description=f"{user_input[CONF_POST_CODE]}")
 
     async def async_step_reconfigure(
