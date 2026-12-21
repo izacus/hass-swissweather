@@ -9,6 +9,7 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
+from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from custom_components.swissweather.meteo import Warning, WarningLevel, WarningType
@@ -52,18 +53,33 @@ class TestSwissWeatherWarningAvailability(unittest.TestCase):
         self.assertFalse(self.level_sensor.available)
 
 
-class TestSwissPollenSensorPrecision(unittest.TestCase):
-    """Test suggested display precision on pollen sensors."""
+class TestSwissPollenSensor(unittest.TestCase):
+    """Test attributes of pollen sensors."""
 
-    def test_timestamp_sensor_has_no_display_precision(self):
-        """Test pollen timestamp sensor does not set suggested display precision."""
-        device_info = DeviceInfo(identifiers={("swissweather", "swissweather-8001-SMA")})
-        coordinator = MagicMock(data=None)
-        timestamp_entry = next(entry for entry in POLLEN_SENSORS if entry.key == "pollen-time")
-        birch_entry = next(entry for entry in POLLEN_SENSORS if entry.key == "birch")
+    def setUp(self):
+        self.device_info = DeviceInfo(identifiers={("swissweather", "swissweather-8001-SMA")})
+        self.coordinator = MagicMock(data=None)
 
-        timestamp_sensor = SwissPollenSensor("8001", "PZH", device_info, timestamp_entry, coordinator)
-        birch_sensor = SwissPollenSensor("8001", "PZH", device_info, birch_entry, coordinator)
+    def test_timestamp_sensor_attributes(self):
+        """Test attributes of the pollen timestamp sensor."""
+        entry = next(e for e in POLLEN_SENSORS if e.key == "pollen-time")
+        sensor = SwissPollenSensor("8001", "PZH", self.device_info, entry, self.coordinator)
 
-        self.assertIsNone(timestamp_sensor.suggested_display_precision)
-        self.assertEqual(birch_sensor.suggested_display_precision, 0)
+        self.assertEqual(sensor.unique_id, "pollen-8001.pollen-time")
+        self.assertEqual(sensor.device_class, SensorDeviceClass.TIMESTAMP)
+        self.assertIsNone(sensor.state_class)
+        self.assertIsNone(sensor.native_unit_of_measurement)
+        self.assertIsNone(sensor.suggested_display_precision)
+        self.assertEqual(sensor.icon, "mdi:flower-pollen")
+
+    def test_measurement_sensor_attributes(self):
+        """Test attributes of a numeric pollen measurement sensor."""
+        entry = next(e for e in POLLEN_SENSORS if e.key == "birch")
+        sensor = SwissPollenSensor("8001", "PZH", self.device_info, entry, self.coordinator)
+
+        self.assertEqual(sensor.unique_id, "pollen-8001.birch")
+        self.assertIsNone(sensor.device_class)
+        self.assertEqual(sensor.state_class, SensorStateClass.MEASUREMENT)
+        self.assertEqual(sensor.native_unit_of_measurement, "p/m³")
+        self.assertEqual(sensor.suggested_display_precision, 0)
+        self.assertEqual(sensor.icon, "mdi:flower-pollen")
