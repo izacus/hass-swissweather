@@ -16,10 +16,12 @@ from .const import (
     CONF_STATION_CODE,
     DOMAIN,
 )
-from .meteo import CurrentWeather, MeteoClient, Warning, WeatherForecast
+from .meteo import CurrentWeather, MeteoClient, MeteoFetchError, Warning, WeatherForecast
 from .pollen import CurrentPollen, PollenClient
 
 _LOGGER = logging.getLogger(__name__)
+
+MAX_STALE_UPDATES = 3
 
 class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | None, WeatherForecast | None] | None]):
     """Coordinates data loads for all sensors."""
@@ -34,11 +36,17 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
         self._post_code = config_entry.data[CONF_POST_CODE]
         session = async_get_clientsession(hass)
         self._client = MeteoClient(session, hass.config.language)
+        self._station_failures = 0
+        self._forecast_failures = 0
+        self._total_failures = 0
         update_interval = timedelta(minutes=10)
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=config_entry,
                          update_interval=update_interval)
 
     async def _async_update_data(self) -> tuple[CurrentWeather | None, WeatherForecast | None]:
+        prev_state, prev_forecast = self.data if self.data is not None else (None, None)
+
+        station_failed = False
         if self._station_code is None:
             _LOGGER.warning("Station code not set, not loading current state.")
             current_state = None
@@ -48,26 +56,44 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
                 current_state = await self._client.async_get_current_weather_for_stations(
                     self._station_code, self._group_station_codes)
                 _LOGGER.debug("Current state: %s", current_state)
-            except Exception:
-                _LOGGER.exception("Failed to update current weather state")
-                current_state = None
+                self._station_failures = 0
+            except MeteoFetchError as err:
+                _LOGGER.warning("Failed to update current weather state: %s", err)
+                station_failed = True
+                self._station_failures += 1
+                current_state = prev_state if self._station_failures < MAX_STALE_UPDATES else None
 
+        forecast_failed = False
         try:
             _LOGGER.info("Loading current forecast for %s", self._post_code)
             current_forecast = await self._client.async_get_forecast(self._post_code)
             _LOGGER.debug("Current forecast: %s", current_forecast)
-            if current_state is None:
-                current = None
-                if current_forecast is not None:
-                    current = current_forecast.current
-                if current is not None:
-                    current_state = CurrentWeather(None, current.timestamp, current.currentTemperature, None, None, None, None, None, None, None, None, None, None, None)
-            if current_forecast is not None and current_forecast.warnings is not None:
-                # Remove all warnings that have expired and sort them via severity.
-                current_forecast.warnings = self._sort_filter_weather_alerts(current_forecast.warnings)
-        except Exception as e:
-            _LOGGER.exception("Failed to update weather forecast")
-            raise UpdateFailed(f"Update failed: {e}") from e
+            self._forecast_failures = 0
+        except MeteoFetchError as err:
+            _LOGGER.warning("Failed to update weather forecast: %s", err)
+            forecast_failed = True
+            self._forecast_failures += 1
+            current_forecast = prev_forecast if self._forecast_failures < MAX_STALE_UPDATES else None
+
+        all_failed = forecast_failed and (self._station_code is None or station_failed)
+        if all_failed:
+            self._total_failures += 1
+            if self.data is None or self._total_failures >= MAX_STALE_UPDATES:
+                raise UpdateFailed("Failed to update weather data from MeteoSwiss")
+        else:
+            self._total_failures = 0
+
+        if current_state is None and current_forecast is not None and current_forecast.current is not None:
+            current = current_forecast.current
+            current_state = CurrentWeather(
+                None, current.timestamp, current.currentTemperature,
+                None, None, None, None, None, None, None, None, None, None, None,
+            )
+
+        if current_forecast is not None and current_forecast.warnings is not None:
+            # Remove all warnings that have expired and sort them via severity.
+            current_forecast.warnings = self._sort_filter_weather_alerts(current_forecast.warnings)
+
         return (current_state, current_forecast)
 
     def _sort_filter_weather_alerts(self, warnings:list[Warning]) -> list[Warning]:
