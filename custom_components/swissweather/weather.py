@@ -58,7 +58,7 @@ class SwissWeather(SingleCoordinatorWeatherEntity[SwissWeatherDataCoordinator]):
         self,
         coordinator: SwissWeatherDataCoordinator,
         postCode: str,
-        stationCode: str,
+        stationCode: str | None,
     ) -> None:
         super().__init__(coordinator)
         if stationCode is None:
@@ -86,7 +86,7 @@ class SwissWeather(SingleCoordinatorWeatherEntity[SwissWeatherDataCoordinator]):
         return f"swiss_weather.{self._postCode}"
 
     @property
-    def name(self):
+    def name(self) -> str:
         return f"Weather at {self._postCode}"
 
     @property
@@ -185,7 +185,7 @@ class SwissWeather(SingleCoordinatorWeatherEntity[SwissWeatherDataCoordinator]):
         forecast_data = list(filter(lambda forecast: forecast.timestamp >= now, self._current_forecast.hourlyForecast))
         return [self.meteo_forecast_to_forecast(entry, True) for entry in forecast_data]
 
-    def meteo_forecast_to_forecast(self, meteo_forecast: MeteoForecast, isHourly) -> Forecast:
+    def meteo_forecast_to_forecast(self, meteo_forecast: MeteoForecast, isHourly: bool) -> Forecast:
         if isHourly:
             temperature = self.value_or_none(meteo_forecast.temperatureMean)
             wind_speed = self.value_or_none(meteo_forecast.windSpeed)
