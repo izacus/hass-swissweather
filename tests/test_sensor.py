@@ -18,6 +18,7 @@ from custom_components.swissweather.sensor import (
     SwissPollenSensor,
     SwissWeatherSingleWarningLevelSensor,
     SwissWeatherSingleWarningSensor,
+    SwissWeatherWarningsSensor,
     async_setup_entry,
 )
 
@@ -52,6 +53,16 @@ class TestSwissWeatherWarningAvailability(unittest.TestCase):
         self.coordinator.last_update_success = False
         self.assertFalse(self.warning_sensor.available)
         self.assertFalse(self.level_sensor.available)
+
+    def test_warnings_count_is_none_when_forecast_missing(self):
+        """Test warnings count sensor returns None when forecast failed and 0 when empty."""
+        device_info = DeviceInfo(identifiers={("swissweather", "swissweather-8001-SMA")})
+        coordinator = MagicMock(data=(MagicMock(), None))
+        sensor = SwissWeatherWarningsSensor("8001", device_info, coordinator)
+        self.assertIsNone(sensor.native_value)
+
+        coordinator.data = (MagicMock(), MagicMock(warnings=[]))
+        self.assertEqual(sensor.native_value, 0)
 
 
 class TestSwissPollenSensor(unittest.TestCase):

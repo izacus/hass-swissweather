@@ -209,7 +209,7 @@ class SwissWeatherWarningsSensor(CoordinatorEntity[SwissWeatherDataCoordinator],
 
         warnings = get_warnings_from_coordinator(self.coordinator.data)
         if warnings is None:
-            return 0
+            return None
         return len(warnings)
 
     @property
