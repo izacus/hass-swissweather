@@ -423,7 +423,15 @@ class TestMeteoClient(unittest.IsolatedAsyncioTestCase):
             }
         }
         hourly = self.client._get_hourly_forecast(data)
-        self.assertEqual(hourly, [])
+        self.assertIsNotNone(hourly)
+        self.assertEqual(len(hourly), 1)
+        self.assertEqual(hourly[0].temperatureMax, (15.0, "°C"))
+        self.assertEqual(hourly[0].temperatureMean, (14.0, "°C"))
+        self.assertEqual(hourly[0].temperatureMin, (13.0, "°C"))
+        self.assertEqual(hourly[0].precipitation, (None, "mm/h"))
+        self.assertIsNone(hourly[0].icon)
+        self.assertIsNone(hourly[0].condition)
+        self.assertEqual(self.client._get_hourly_forecast({"graph": {"start": 1700000000000}}), [])
 
     def test_hourly_forecast_precipitation_with_nulls(self):
         """Test hourly precipitation averaging skips null 10-minute values without crashing."""

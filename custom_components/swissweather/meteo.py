@@ -445,24 +445,29 @@ class MeteoClient:
         windDirectionlist = list(itertools.chain.from_iterable(itertools.repeat((x, "°"), 3) for x in windDirection3h))
         precipitationProbabilityList = list(itertools.chain.from_iterable(itertools.repeat((x, "%"), 3) for x in precipitationProbability3h))
 
-        # This is the minimum amount of data we have
-        minForecastHours = min(len(temperatureMaxList), len(temperatureMeanList), len(temperatureMinList), len(precipitationList), len(iconList))
+        # Use the shortest non-empty core series so missing arrays don't wipe out the forecast.
+        core_lengths = [
+            len(lst)
+            for lst in (temperatureMaxList, temperatureMeanList, temperatureMinList, precipitationList, iconList)
+            if lst
+        ]
+        minForecastHours = min(core_lengths) if core_lengths else 0
         timestampList = [ startTimestamp + timedelta(hours=value) for value in range(minForecastHours) ]
 
         for i in range(minForecastHours):
-            icon = iconList[i]
+            icon = iconList[i] if i < len(iconList) else None
             forecast.append(Forecast(
                 timestampList[i],
                 icon,
-                ICON_TO_CONDITION_MAP.get(icon),
-                temperatureMaxList[i],
-                temperatureMinList[i],
-                precipitationList[i],
+                ICON_TO_CONDITION_MAP.get(icon) if icon is not None else None,
+                temperatureMaxList[i] if i < len(temperatureMaxList) else (None, "°C"),
+                temperatureMinList[i] if i < len(temperatureMinList) else (None, "°C"),
+                precipitationList[i] if i < len(precipitationList) else (None, "mm/h"),
                 precipitationProbability=precipitationProbabilityList[i] if i < len(precipitationProbabilityList) else None,
                 windSpeed=windSpeedList[i] if i < len(windSpeedList) else None,
                 windDirection=windDirectionlist[i] if i < len(windDirectionlist) else None,
                 windGustSpeed=windGustSpeedList[i] if i < len(windGustSpeedList) else None,
-                temperatureMean=temperatureMeanList[i],
+                temperatureMean=temperatureMeanList[i] if i < len(temperatureMeanList) else None,
                 sunshine=sunshineList[i] if i < len(sunshineList) else None,
             ))
         return forecast
