@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-import voluptuous as vol
+import probatio
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.data_entry_flow import section
@@ -48,11 +48,11 @@ GROUP_MEASUREMENTS = {
     "sunshine": "Sunshine",
 }
 
-STEP_USER_DATA_SCHEMA_BACKUP = vol.Schema(
+STEP_USER_DATA_SCHEMA_BACKUP = probatio.Schema(
     {
-        vol.Required(CONF_POST_CODE): str,
-        vol.Optional(CONF_STATION_CODE): str,
-        vol.Optional(CONF_POLLEN_STATION_CODE): str,
+        probatio.Required(CONF_POST_CODE): str,
+        probatio.Optional(CONF_STATION_CODE): str,
+        probatio.Optional(CONF_POLLEN_STATION_CODE): str,
     }
 )
 
@@ -88,9 +88,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 pollen_station_options = await self._get_pollen_station_options()
 
                 # Setup defaults if we're reconfiguring
-                schema = vol.Schema({
-                    vol.Required(CONF_POST_CODE): str,
-                    vol.Optional(CONF_STATION_CODE): SelectSelector(
+                schema = probatio.Schema({
+                    probatio.Required(CONF_POST_CODE): str,
+                    probatio.Optional(CONF_STATION_CODE): SelectSelector(
                         SelectSelectorConfig(
                             options=station_options,
                             mode=SelectSelectorMode.DROPDOWN,
@@ -98,13 +98,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             custom_value=True,
                         ),
                     ),
-                    vol.Optional(CONF_POLLEN_STATION_CODE): SelectSelector(
+                    probatio.Optional(CONF_POLLEN_STATION_CODE): SelectSelector(
                         SelectSelectorConfig(
                             options=pollen_station_options,
                             mode=SelectSelectorMode.DROPDOWN
                         )
                     ),
-                    vol.Required(CONF_WEATHER_WARNINGS_NUMBER, default=1): NumberSelector(
+                    probatio.Required(CONF_WEATHER_WARNINGS_NUMBER, default=1): NumberSelector(
                         NumberSelectorConfig(min=0, max=10, mode=NumberSelectorMode.BOX, step=1)
                     )
                 })
@@ -167,30 +167,30 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 default_weather_alerts = 1
 
         names_by_code = {station.code: station.name for station in stations}
-        schema = vol.Schema({
+        schema = probatio.Schema({
             # suggested_value instead of default: a default of None fails validation when nothing is chosen.
-            vol.Optional(CONF_STATION_CODE, description={"suggested_value": names_by_code.get(default_station_code, default_station_code)}): SelectSelector(
+            probatio.Optional(CONF_STATION_CODE, description={"suggested_value": names_by_code.get(default_station_code, default_station_code)}): SelectSelector(
                 SelectSelectorConfig(
                     options=station_options,
                     mode=SelectSelectorMode.DROPDOWN,
                     custom_value=True,
                 ),
             ),
-            vol.Optional(CONF_POLLEN_STATION_CODE, description={"suggested_value": default_pollen_station_code}): SelectSelector(
+            probatio.Optional(CONF_POLLEN_STATION_CODE, description={"suggested_value": default_pollen_station_code}): SelectSelector(
                 SelectSelectorConfig(
                     options=pollen_station_options,
                     mode=SelectSelectorMode.DROPDOWN
                 )
             ),
-            vol.Required(CONF_WEATHER_WARNINGS_NUMBER, default=default_weather_alerts): NumberSelector(
+            probatio.Required(CONF_WEATHER_WARNINGS_NUMBER, default=default_weather_alerts): NumberSelector(
                 NumberSelectorConfig(min=0, max=10, mode=NumberSelectorMode.BOX, step=1)
             ),
             # Cleared group pickers are missing from the input and remove the station.
             # The searchable picker shows the raw value instead of the label, so the options use
             # station names as values; they are turned back into codes when saving.
-            vol.Required(GROUP_STATIONS_SECTION): section(
-                vol.Schema({
-                    vol.Optional(key, description={"suggested_value": names_by_code.get(entry_data.get(key), entry_data.get(key))}): SelectSelector(
+            probatio.Required(GROUP_STATIONS_SECTION): section(
+                probatio.Schema({
+                    probatio.Optional(key, description={"suggested_value": names_by_code.get(entry_data.get(key), entry_data.get(key))}): SelectSelector(
                         SelectSelectorConfig(
                             options=self._get_weather_station_options(
                                 get_reporting_stations(stations, current_weather, group), GROUP_MEASUREMENTS[group], use_names=True),
