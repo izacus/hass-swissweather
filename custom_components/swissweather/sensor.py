@@ -20,6 +20,7 @@ from homeassistant.const import (
     DEGREE,
     MATCH_ALL,
     PERCENTAGE,
+    Platform,
     UnitOfIrradiance,
     UnitOfPrecipitationDepth,
     UnitOfPressure,
@@ -28,6 +29,7 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -130,6 +132,13 @@ async def async_setup_entry(
     for i in range(numberOfWeatherWarnings):
         entities.append(SwissWeatherSingleWarningSensor(postCode, i, deviceInfo, coordinator))
         entities.append(SwissWeatherSingleWarningLevelSensor(postCode, i, deviceInfo, coordinator))
+
+    active_unique_ids = {entity.unique_id for entity in entities if entity.unique_id is not None}
+    entity_registry = er.async_get(hass)
+    for registry_entry in er.async_entries_for_config_entry(entity_registry, config_entry.entry_id):
+        if registry_entry.domain == Platform.SENSOR and registry_entry.unique_id not in active_unique_ids:
+            entity_registry.async_remove(registry_entry.entity_id)
+
     async_add_entities(entities)
 
 

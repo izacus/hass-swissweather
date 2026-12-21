@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 # Ensure workspace root is in sys.path
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
@@ -18,6 +18,7 @@ from custom_components.swissweather.sensor import (
     SwissPollenSensor,
     SwissWeatherSingleWarningLevelSensor,
     SwissWeatherSingleWarningSensor,
+    async_setup_entry,
 )
 
 
@@ -83,3 +84,34 @@ class TestSwissPollenSensor(unittest.TestCase):
         self.assertEqual(sensor.native_unit_of_measurement, "p/m³")
         self.assertEqual(sensor.suggested_display_precision, 0)
         self.assertEqual(sensor.icon, "mdi:flower-pollen")
+
+
+class TestSensorRegistryCleanup(unittest.IsolatedAsyncioTestCase):
+    """Test stale sensor entities are removed on setup after reconfigure."""
+
+    async def test_removes_stale_pollen_and_warning_sensors(self):
+        """Test removed pollen and warning sensors are cleaned up while active and weather entities stay."""
+        hass = MagicMock()
+        config_entry = MagicMock(
+            entry_id="entry-1",
+            data={"postCode": "8001", "stationCode": "SMA", "weatherWarningsNumber": 1},
+            runtime_data=MagicMock(weather_coordinator=MagicMock(), pollen_coordinator=None),
+        )
+        registry = MagicMock()
+        entries = [
+            MagicMock(domain="sensor", unique_id="8001.temperature", entity_id="sensor.temperature_at_8001"),
+            MagicMock(domain="sensor", unique_id="pollen-8001.birch", entity_id="sensor.pollen_birch_at_8001_pzh"),
+            MagicMock(domain="sensor", unique_id="8001.warning.1", entity_id="sensor.weather_warning_2_at_8001"),
+            MagicMock(domain="weather", unique_id="swiss_weather.8001", entity_id="weather.weather_at_8001"),
+        ]
+        async_add_entities = MagicMock()
+
+        with (
+            patch("custom_components.swissweather.sensor.er.async_get", return_value=registry),
+            patch("custom_components.swissweather.sensor.er.async_entries_for_config_entry", return_value=entries),
+        ):
+            await async_setup_entry(hass, config_entry, async_add_entities)
+
+        removed = [call.args[0] for call in registry.async_remove.call_args_list]
+        self.assertEqual(removed, ["sensor.pollen_birch_at_8001_pzh", "sensor.weather_warning_2_at_8001"])
+        async_add_entities.assert_called_once()
