@@ -59,7 +59,7 @@ def get_pollen_level(value: float | None, plant_key: str) -> PollenLevel | None:
 @dataclass
 class CurrentPollen:
     stationAbbr: str
-    timestamp: datetime
+    timestamp: datetime | None
     birch: FloatValue
     grasses: FloatValue
     alder: FloatValue
@@ -68,7 +68,7 @@ class CurrentPollen:
     ash: FloatValue
     oak: FloatValue
 
-def to_float(string: str) -> float | None:
+def to_float(string: str | int | float | None) -> float | None:
     if string is None:
         return None
 
@@ -100,8 +100,6 @@ class PollenClient:
             return None
         stations = []
         for row in station_list:
-            if not isinstance(row, dict):
-                continue
             name = row.get('station_name')
             abbr = row.get('station_abbr')
             if not name or not abbr:
