@@ -11,6 +11,10 @@ import aiohttp
 
 logger = logging.getLogger(__name__)
 
+
+class MeteoFetchError(Exception):
+    """Raised when fetching data from MeteoSwiss fails."""
+
 CURRENT_CONDITION_URL= 'https://data.geo.admin.ch/ch.meteoschweiz.messwerte-aktuell/VQHA80.csv'
 
 FORECAST_URL= "https://app-prod-ws.meteoswiss-app.ch/v2/plzDetail?plz={:<06d}"
@@ -548,20 +552,18 @@ class MeteoClient:
         return next((row for row in rows
             if isinstance(row, dict) and row.get('Station/Location', '').casefold() == station.casefold()), None)
 
-    async def _async_get_csv_rows_for_url(self, url: str, encoding: str = 'utf-8') -> list[dict[str, str]] | None:
+    async def _async_get_csv_rows_for_url(self, url: str, encoding: str = 'utf-8') -> list[dict[str, str]]:
         try:
             logger.debug("Requesting station data from %s...", url)
             async with self.session.get(url, timeout=REQUEST_TIMEOUT) as r:
                 if r.status != 200:
-                    logger.warning("Failed to fetch CSV from %s: HTTP %s", url, r.status)
-                    return None
+                    raise MeteoFetchError(f"Failed to fetch CSV from {url}: HTTP {r.status}")
                 text = await r.text(encoding=encoding)
                 return list(csv.DictReader(text.splitlines(), delimiter=';'))
-        except (aiohttp.ClientError, TimeoutError):
-            logger.exception("Connection failure.")
-            return None
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise MeteoFetchError(f"Connection failure fetching {url}") from err
 
-    async def _async_get_forecast_json(self, postCode: int | str, language: str) -> dict[str, Any] | None:
+    async def _async_get_forecast_json(self, postCode: int | str, language: str) -> dict[str, Any]:
         try:
             url = FORECAST_URL.format(int(postCode))
             logger.debug("Requesting forecast data from %s...", url)
@@ -571,9 +573,8 @@ class MeteoClient:
                     "Accept": "application/json" },
                 timeout = REQUEST_TIMEOUT) as r:
                 if r.status != 200:
-                    logger.warning("Failed to fetch forecast from %s: HTTP %s", url, r.status)
-                    return None
-                return await r.json()
-        except (aiohttp.ClientError, TimeoutError, ValueError):
-            logger.exception("Connection failure or invalid JSON.")
-            return None
+                    raise MeteoFetchError(f"Failed to fetch forecast from {url}: HTTP {r.status}")
+                data: dict[str, Any] = await r.json()
+                return data
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise MeteoFetchError(f"Connection failure or invalid JSON from {url}") from err

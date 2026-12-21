@@ -31,7 +31,7 @@ from .const import (
     CONF_WEATHER_WARNINGS_NUMBER,
     DOMAIN,
 )
-from .meteo import REQUEST_TIMEOUT, STATION_GROUP_FIELDS, CurrentWeather, MeteoClient
+from .meteo import REQUEST_TIMEOUT, STATION_GROUP_FIELDS, CurrentWeather, MeteoClient, MeteoFetchError
 from .pollen import PollenClient
 
 STATION_LIST_URL = "https://data.geo.admin.ch/ch.meteoschweiz.messnetz-automatisch/ch.meteoschweiz.messnetz-automatisch_en.csv"
@@ -147,7 +147,11 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         _LOGGER.info("Reconfigure with user dict %s", user_input)
 
         stations = await self.async_load_station_list()
-        current_weather = await MeteoClient(async_get_clientsession(self.hass)).async_get_current_weather_for_all_stations()
+        try:
+            current_weather = await MeteoClient(async_get_clientsession(self.hass)).async_get_current_weather_for_all_stations()
+        except MeteoFetchError:
+            _LOGGER.warning("Failed to load current weather for reconfigure")
+            current_weather = None
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
         if user_input:

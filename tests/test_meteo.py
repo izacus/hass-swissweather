@@ -16,6 +16,7 @@ import aiohttp
 from custom_components.swissweather.meteo import (
     MISSING_VALUE_SENTINEL,
     MeteoClient,
+    MeteoFetchError,
     WarningLevel,
     WarningType,
 )
@@ -290,45 +291,44 @@ class TestMeteoClient(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any("Unknown warning level 99" in msg for msg in logs.output))
 
     async def test_csv_connection_failure(self):
-        """Test graceful error handling when CSV fetch raises aiohttp.ClientError."""
+        """Test CSV fetch raises MeteoFetchError on aiohttp.ClientError."""
         self.mock_session.get.side_effect = aiohttp.ClientError("Network down")
-        res = await self.client._async_get_csv_rows_for_url("http://fake.url")
-        self.assertIsNone(res)
+        with self.assertRaises(MeteoFetchError):
+            await self.client._async_get_csv_rows_for_url("http://fake.url")
 
     async def test_csv_timeout_failure(self):
-        """Test graceful error handling when CSV fetch raises TimeoutError."""
+        """Test CSV fetch raises MeteoFetchError on TimeoutError."""
         self.mock_session.get.side_effect = TimeoutError("Timed out")
-        res = await self.client._async_get_csv_rows_for_url("http://fake.url")
-        self.assertIsNone(res)
+        with self.assertRaises(MeteoFetchError):
+            await self.client._async_get_csv_rows_for_url("http://fake.url")
 
     async def test_csv_http_error(self):
-        """Test graceful error handling when CSV fetch returns non-200 HTTP status."""
+        """Test CSV fetch raises MeteoFetchError on non-200 HTTP status."""
         self.mock_session.get.return_value = make_mock_aiohttp_response(status=500, text="Internal Server Error")
-        res = await self.client._async_get_csv_rows_for_url("http://fake.url")
-        self.assertIsNone(res)
+        with self.assertRaises(MeteoFetchError):
+            await self.client._async_get_csv_rows_for_url("http://fake.url")
 
     async def test_forecast_json_connection_failure(self):
-        """Test graceful error handling when forecast fetch raises TimeoutError."""
+        """Test forecast fetch raises MeteoFetchError on TimeoutError."""
         self.mock_session.get.side_effect = TimeoutError("Timed out")
-        res = await self.client._async_get_forecast_json("8001", "en")
-        self.assertIsNone(res)
+        with self.assertRaises(MeteoFetchError):
+            await self.client._async_get_forecast_json("8001", "en")
 
     async def test_forecast_json_http_error(self):
-        """Test graceful error handling when forecast fetch returns HTTP 404 or 500."""
+        """Test forecast fetch raises MeteoFetchError on HTTP 404 or 500."""
         self.mock_session.get.return_value = make_mock_aiohttp_response(status=404)
-        res = await self.client._async_get_forecast_json("8001", "en")
-        self.assertIsNone(res)
+        with self.assertRaises(MeteoFetchError):
+            await self.client._async_get_forecast_json("8001", "en")
 
     async def test_forecast_json_broken_syntax(self):
-        """Test graceful error handling when forecast endpoint returns malformed/broken JSON."""
+        """Test forecast fetch raises MeteoFetchError on malformed JSON."""
         mock_ctx = make_mock_aiohttp_response(status=200)
-        # Mock r.json to raise json.JSONDecodeError
         mock_resp = await mock_ctx.__aenter__()
         mock_resp.json.side_effect = json.JSONDecodeError("Expecting value", "doc", 0)
         self.mock_session.get.return_value = mock_ctx
 
-        res = await self.client._async_get_forecast_json("8001", "en")
-        self.assertIsNone(res)
+        with self.assertRaises(MeteoFetchError):
+            await self.client._async_get_forecast_json("8001", "en")
 
     async def test_csv_broken_headers_returns_none_for_station(self):
         """Test CSV with corrupted or HTML error response headers does not crash."""
