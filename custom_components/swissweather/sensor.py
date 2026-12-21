@@ -302,6 +302,8 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
 
 class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorEntity):
     """Shows severity of the weather warning."""
+
+    _unrecorded_attributes = frozenset({MATCH_ALL})
     index = 0
 
     def __init__(self, post_code:str, index:int, device_info: DeviceInfo, coordinator:SwissWeatherDataCoordinator) -> None:
