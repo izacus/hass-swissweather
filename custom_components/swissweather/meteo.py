@@ -1,10 +1,11 @@
+from collections.abc import Mapping
 import csv
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import IntEnum
 import itertools
 import logging
-from typing import Any, NewType
+from typing import Any
 
 import aiohttp
 
@@ -74,7 +75,7 @@ MISSING_VALUE_SENTINEL = 32767
 """
 Returns float or None
 """
-def to_float(string: str) -> float | None:
+def to_float(string: str | int | float | None) -> float | None:
     if string is None:
         return None
 
@@ -88,7 +89,7 @@ def to_float(string: str) -> float | None:
         logger.exception("Failed to convert value %s", string)
         return None
 
-def to_int(string: str) -> int | None:
+def to_int(string: str | int | float | None) -> int | None:
     if string is None:
         return None
 
@@ -102,24 +103,24 @@ def to_int(string: str) -> int | None:
         logger.exception("Failed to convert value %s", string)
         return None
 
-FloatValue = NewType('FloatValue', tuple[float | None, str | None])
+type FloatValue = tuple[float | None, str | None]
 
 @dataclass
 class StationInfo:
     name: str
     abbreviation: str
-    type: str
-    altitude: float
-    lat: float
-    lng: float
-    canton: str
+    type: str | None
+    altitude: float | None
+    lat: float | None
+    lng: float | None
+    canton: str | None
 
     def __str__(self) -> str:
         return f"Station {self.abbreviation} - [Name: {self.name}, Lat: {self.lat}, Lng: {self.lng}, Canton: {self.canton}]"
 
 @dataclass
 class CurrentWeather:
-    station: StationInfo | None
+    station: str | None
     date: datetime
     airTemperature: FloatValue | None
     precipitation: FloatValue | None
@@ -137,13 +138,13 @@ class CurrentWeather:
 @dataclass
 class CurrentState:
     currentTemperature: FloatValue
-    currentIcon: int
+    currentIcon: int | None
     currentCondition: str | None # None if icon is unrecognized.
 
 @dataclass
 class Forecast:
     timestamp: datetime
-    icon: int
+    icon: int | None
     condition: str | None # None if icon is unrecognized.
     temperatureMax: FloatValue
     temperatureMin: FloatValue
@@ -184,12 +185,12 @@ class WarningType(IntEnum):
 class Warning:
     warningType: WarningType
     warningLevel: WarningLevel
-    text: str
-    htmlText: str
+    text: str | None
+    htmlText: str | None
     outlook: bool
     validFrom: datetime | None
     validTo: datetime | None
-    links: list[tuple[str, str]]
+    links: list[tuple[str | None, str | None]]
 
 @dataclass
 class WeatherForecast:
@@ -226,7 +227,7 @@ class MeteoClient:
                 weather.append(item)
         return weather
 
-    async def async_get_current_weather_for_station(self, station: str) -> CurrentWeather | None:
+    async def async_get_current_weather_for_station(self, station: str | None) -> CurrentWeather | None:
         logger.debug("Retrieving current weather...")
         data = await self._async_get_current_weather_line_for_station(station)
         if data is None:
@@ -266,7 +267,7 @@ class MeteoClient:
                     setattr(weather, field, value)
         return weather
 
-    def _get_current_data_for_row(self, csv_row) -> CurrentWeather | None:
+    def _get_current_data_for_row(self, csv_row: Mapping[str, str]) -> CurrentWeather | None:
         timestamp_raw = csv_row.get('Date', None)
         if not timestamp_raw:
             return None
@@ -328,7 +329,7 @@ class MeteoClient:
 
         return WeatherForecast(currentState, dailyForecast, hourlyForecast, sunrises, sunsets, warnings)
 
-    def _get_current_state(self, forecastJson) -> CurrentState | None:
+    def _get_current_state(self, forecastJson: dict[str, Any]) -> CurrentState | None:
         if "currentWeather" not in forecastJson:
             return None
 
@@ -357,7 +358,7 @@ class MeteoClient:
             (currentTemperature, "°C"),
             currentIcon, currentCondition)
 
-    def _get_daily_forecast(self, forecastJson) -> list[Forecast] | None:
+    def _get_daily_forecast(self, forecastJson: dict[str, Any]) -> list[Forecast] | None:
         forecast: list[Forecast] = []
         if "forecast" not in forecastJson or not isinstance(forecastJson["forecast"], list):
             return forecast
@@ -371,14 +372,14 @@ class MeteoClient:
                 logger.warning("Failed to parse dayDate: %s", dailyJson.get("dayDate"))
                 continue
             icon = to_int(dailyJson.get('iconDay', None))
-            condition = ICON_TO_CONDITION_MAP.get(icon)
+            condition = ICON_TO_CONDITION_MAP.get(icon) if icon is not None else None
             temperatureMax = (to_float(dailyJson.get('temperatureMax', None)), "°C")
             temperatureMin = (to_float(dailyJson.get('temperatureMin', None)), "°C")
             precipitation = (to_float(dailyJson.get('precipitation', None)), "mm/h")
             forecast.append(Forecast(timestamp, icon, condition, temperatureMax, temperatureMin, precipitation, None))
         return forecast
 
-    def _get_hourly_forecast(self, forecastJson) -> list[Forecast] | None:
+    def _get_hourly_forecast(self, forecastJson: dict[str, Any]) -> list[Forecast] | None:
         graphJson = forecastJson.get("graph", None)
         if graphJson is None or not isinstance(graphJson, dict):
             return None
@@ -440,7 +441,7 @@ class MeteoClient:
                                      windSpeed=windSpeed, windDirection=windDirection, windGustSpeed=windGustSpeed, temperatureMean=tMean, sunshine=sunshine))
         return forecast
 
-    def _get_weather_warnings(self, forecastJson) -> list[Warning]:
+    def _get_weather_warnings(self, forecastJson: dict[str, Any]) -> list[Warning]:
         warningsJson = forecastJson.get("warnings", None)
         if warningsJson is None or not isinstance(warningsJson, list):
             return []
@@ -496,7 +497,7 @@ class MeteoClient:
                 logger.exception("Failed to parse warning")
         return warnings
 
-    async def _async_get_current_weather_line_for_station(self, station: str) -> dict[str, str] | None:
+    async def _async_get_current_weather_line_for_station(self, station: str | None) -> dict[str, str] | None:
         if station is None:
             return None
         rows = await self._async_get_csv_rows_for_url(CURRENT_CONDITION_URL)
