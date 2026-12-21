@@ -63,9 +63,9 @@ class WeatherStation:
     name: str
     code: str
     altitude: int | None
-    lat: float
-    lng: float
-    canton: str
+    lat: float | None
+    lng: float | None
+    canton: str | None
     measurements: list[str] = field(default_factory=list)
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -153,23 +153,23 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         pollen_station_options = await self._get_pollen_station_options()
 
         reconfigure_entry = self._get_reconfigure_entry()
-        default_station_code = None
-        default_pollen_station_code = None
+        default_station_code: str | None = None
+        default_pollen_station_code: str | None = None
         default_weather_alerts = 1
-        entry_data = {}
+        entry_data: Mapping[str, Any] = {}
         if reconfigure_entry is not None:
             # Show the rejected input again instead of the stored data.
             entry_data = data if errors else reconfigure_entry.data
             default_station_code = entry_data.get(CONF_STATION_CODE)
             default_pollen_station_code = entry_data.get(CONF_POLLEN_STATION_CODE)
-            default_weather_alerts = entry_data.get(CONF_WEATHER_WARNINGS_NUMBER)
-            if default_weather_alerts is None:
-                default_weather_alerts = 1
+            weather_alerts = entry_data.get(CONF_WEATHER_WARNINGS_NUMBER)
+            if weather_alerts is not None:
+                default_weather_alerts = int(weather_alerts)
 
         names_by_code = {station.code: station.name for station in stations}
         schema = probatio.Schema({
             # suggested_value instead of default: a default of None fails validation when nothing is chosen.
-            probatio.Optional(CONF_STATION_CODE, description={"suggested_value": names_by_code.get(default_station_code, default_station_code)}): SelectSelector(
+            probatio.Optional(CONF_STATION_CODE, description={"suggested_value": _station_name(names_by_code, default_station_code)}): SelectSelector(
                 SelectSelectorConfig(
                     options=station_options,
                     mode=SelectSelectorMode.DROPDOWN,
@@ -190,7 +190,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # station names as values; they are turned back into codes when saving.
             probatio.Required(GROUP_STATIONS_SECTION): section(
                 probatio.Schema({
-                    probatio.Optional(key, description={"suggested_value": names_by_code.get(entry_data.get(key), entry_data.get(key))}): SelectSelector(
+                    probatio.Optional(key, description={"suggested_value": _station_name(names_by_code, entry_data.get(key))}): SelectSelector(
                         SelectSelectorConfig(
                             options=self._get_weather_station_options(
                                 get_reporting_stations(stations, current_weather, group), GROUP_MEASUREMENTS[group], use_names=True),
@@ -209,17 +209,16 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     def format_station_name_for_dropdown(self, station: WeatherStation) -> str:
-        distance = self._get_distance_to_station(station)
-        if distance is None:
+        station_distance = self._get_distance_to_station(station)
+        if station_distance is None:
             return f"{station.name} ({station.canton})"
-        else:
-            return f"{station.name} ({station.canton}) - {distance / 1000:.0f} km away"
+        return f"{station.name} ({station.canton}) - {station_distance / 1000:.0f} km away"
 
     def _get_weather_station_options(self, stations: list[WeatherStation], measurement: str, use_names: bool = False) -> list[SelectOptionDict]:
         stations = [station for station in stations if measurement in station.measurements]
         if (self.hass.config.latitude is not None and
             self.hass.config.longitude is not None):
-                stations = sorted(stations, key=lambda it: self._get_distance_to_station(it))
+                stations = sorted(stations, key=self._get_distance_sort_key)
         return [SelectOptionDict(value=station.name if use_names else station.code,
                                     label=self.format_station_name_for_dropdown(station))
                                     for station in stations]
@@ -229,21 +228,19 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         stations = pollen_stations
         if (self.hass.config.latitude is not None and
             self.hass.config.longitude is not None):
-                stations = sorted(pollen_stations, key=lambda it: self._get_distance_to_station(it))
+                stations = sorted(pollen_stations, key=self._get_distance_sort_key)
         return [SelectOptionDict(value=station.code,
                                     label=self.format_station_name_for_dropdown(station))
                                     for station in stations]
 
-    def _get_distance_to_station(self, station: WeatherStation) -> float:
-        INVALID_VALUE = 999000 # 1000km is larger than CH
-        h_lat = self.hass.config.latitude
-        h_lng = self.hass.config.longitude
-        if h_lat is None or h_lng is None:
-            return INVALID_VALUE
-        d = distance(h_lat, h_lng, station.lat, station.lng)
-        if d is None:
-            return INVALID_VALUE
-        return d
+    def _get_distance_to_station(self, station: WeatherStation) -> float | None:
+        if station.lat is None or station.lng is None:
+            return None
+        return distance(self.hass.config.latitude, self.hass.config.longitude, station.lat, station.lng)
+
+    def _get_distance_sort_key(self, station: WeatherStation) -> float:
+        station_distance = self._get_distance_to_station(station)
+        return station_distance if station_distance is not None else float("inf")
 
     async def async_load_station_list(self, encoding: str = 'ISO-8859-1') -> list[WeatherStation]:
         _LOGGER.info("Requesting station list data...")
@@ -256,9 +253,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 stations = []
                 for row in reader:
                     _LOGGER.debug(row)
-                    code =  row.get("Abbr.")
-                    if code is None:
-                        _LOGGER.debug("No code in row.", extra={"Station": row})
+                    code = row.get("Abbr.")
+                    name = row.get("Station")
+                    if not code or not name:
+                        _LOGGER.debug("No code or name in row.", extra={"Station": row})
                         continue
                     measurements = row.get("Measurements")
                     if measurements is None:
@@ -269,8 +267,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         _LOGGER.debug("Skipping station without current data.", extra={"Station": row})
                         continue
 
-                    stations.append(WeatherStation(row.get("Station"),
-                                                   row.get("Abbr."),
+                    stations.append(WeatherStation(name,
+                                                   code,
                                                    _int_or_none(row.get("Station height m a. sea level")),
                                                    _float_or_none(row.get("Latitude")),
                                                    _float_or_none(row.get("Longitude")),
@@ -295,7 +293,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             stations.append(WeatherStation(
                 station.name,
                 station.abbreviation,
-                int(station.altitude),
+                int(station.altitude) if station.altitude is not None else None,
                 station.lat,
                 station.lng,
                 station.canton
@@ -360,12 +358,17 @@ def merge_reconfigure_input(data: Mapping[str, Any], user_input: dict[str, Any])
             merged.pop(key, None)
     return merged
 
-def _int_or_none(val: str) -> int|None:
+def _station_name(names_by_code: dict[str, str], code: str | None) -> str | None:
+    if code is None:
+        return None
+    return names_by_code.get(code, code)
+
+def _int_or_none(val: str | None) -> int | None:
     if val is None:
         return None
     return int(val)
 
-def _float_or_none(val: str) -> float|None:
+def _float_or_none(val: str | None) -> float | None:
     if val is None:
         return None
     return float(val)
