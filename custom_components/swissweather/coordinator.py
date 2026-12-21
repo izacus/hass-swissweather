@@ -61,7 +61,7 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
                 if current_forecast is not None:
                     current = current_forecast.current
                 if current is not None:
-                    current_state = CurrentWeather(None, datetime.datetime.now(tz=datetime.UTC), current.currentTemperature, None, None, None, None, None, None, None, None, None, None, None)
+                    current_state = CurrentWeather(None, current.timestamp, current.currentTemperature, None, None, None, None, None, None, None, None, None, None, None)
             if current_forecast is not None and current_forecast.warnings is not None:
                 # Remove all warnings that have expired and sort them via severity.
                 current_forecast.warnings = self._sort_filter_weather_alerts(current_forecast.warnings)

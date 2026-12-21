@@ -162,6 +162,7 @@ class TestMeteoClient(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(current.currentTemperature, (15.7, "°C"))
         self.assertEqual(current.currentIcon, 1)
         self.assertEqual(current.currentCondition, "sunny")
+        self.assertEqual(current.timestamp, datetime.fromtimestamp(1791102000, UTC))
 
         # Daily forecast
         daily = forecast.dailyForecast

@@ -121,7 +121,7 @@ class StationInfo:
 @dataclass
 class CurrentWeather:
     station: str | None
-    date: datetime
+    date: datetime | None
     airTemperature: FloatValue | None
     precipitation: FloatValue | None
     sunshine: FloatValue | None
@@ -140,6 +140,7 @@ class CurrentState:
     currentTemperature: FloatValue
     currentIcon: int | None
     currentCondition: str | None # None if icon is unrecognized.
+    timestamp: datetime | None = None
 
 @dataclass
 class Forecast:
@@ -356,9 +357,17 @@ class MeteoClient:
         if currentTemperature == MISSING_VALUE_SENTINEL:
             currentTemperature = None
 
+        timestamp: datetime | None = None
+        time_raw = currentWeather.get('time')
+        if time_raw is not None:
+            try:
+                timestamp = datetime.fromtimestamp(time_raw / 1000, UTC)
+            except (ValueError, TypeError, OSError):
+                pass
+
         return CurrentState(
             (currentTemperature, "°C"),
-            currentIcon, currentCondition)
+            currentIcon, currentCondition, timestamp)
 
     def _get_daily_forecast(self, forecastJson: dict[str, Any]) -> list[Forecast] | None:
         forecast: list[Forecast] = []
