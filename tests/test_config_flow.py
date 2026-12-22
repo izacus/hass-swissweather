@@ -319,3 +319,13 @@ class TestUserStep(unittest.IsolatedAsyncioTestCase):
         result = await self.flow.async_step_user({"postCode": "Zurich", "weatherWarningsNumber": 1})
         self.flow.async_create_entry.assert_not_called()
         self.assertEqual(result["errors"], {"postCode": "invalid_post_code"})
+
+    async def test_empty_optional_stations_are_dropped(self):
+        """Test empty or whitespace optional station codes are not stored in entry data."""
+        await self.flow.async_step_user(
+            {"postCode": "8001", "stationCode": "   ", "pollenStationCode": "", "weatherWarningsNumber": 1}
+        )
+        self.assertEqual(
+            self.flow.async_create_entry.call_args.kwargs["data"],
+            {"postCode": "8001", "weatherWarningsNumber": 1},
+        )

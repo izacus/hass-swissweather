@@ -82,6 +82,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         placeholders: dict[str, str] = {}
         stations: list[WeatherStation] | None = None
         if user_input is not None:
+            user_input = dict(user_input)
+            for key in (CONF_STATION_CODE, CONF_POLLEN_STATION_CODE):
+                value = str(user_input.get(key) or "").strip()
+                if value:
+                    user_input[key] = value
+                else:
+                    user_input.pop(key, None)
             post_code = str(user_input.get(CONF_POST_CODE, "")).strip()
             if not post_code.isdigit():
                 errors[CONF_POST_CODE] = "invalid_post_code"
