@@ -246,6 +246,30 @@ class TestSwissWeatherDataCoordinator(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res_forecast.warnings, [])
         self.assertEqual(initial_forecast.warnings, [expired_warning])
 
+    async def test_forecast_fallback_state_is_not_reused_as_stale_station(self):
+        """Test synthetic forecast-only state updates to fresh forecast on repeated station failures."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        t1 = datetime(2026, 10, 4, 8, 10, tzinfo=UTC)
+        coordinator = self._make_coordinator()
+        coordinator._client.async_get_current_weather_for_stations = AsyncMock(side_effect=MeteoFetchError("down"))
+
+        # Poll 1 (startup): station fails, forecast succeeds -> synthetic CurrentWeather(station=None).
+        coordinator._client.async_get_forecast = AsyncMock(return_value=make_forecast(t0, temp=14.0))
+        state, forecast = await coordinator._async_update_data()
+        self.assertIsNotNone(state)
+        self.assertIsNone(state.station)
+        self.assertEqual(state.airTemperature, (14.0, "°C"))
+        self.assertEqual(state.date, t0)
+        coordinator.data = (state, forecast)
+
+        # Poll 2: station still fails, fresh forecast arrives -> must update to t1/16.0 instead of freezing on t0.
+        coordinator._client.async_get_forecast = AsyncMock(return_value=make_forecast(t1, temp=16.0))
+        state, _ = await coordinator._async_update_data()
+        self.assertIsNotNone(state)
+        self.assertIsNone(state.station)
+        self.assertEqual(state.airTemperature, (16.0, "°C"))
+        self.assertEqual(state.date, t1)
+
 
 class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):
     """Test error handling, stale data, and shared timestamp in SwissPollenDataCoordinator."""

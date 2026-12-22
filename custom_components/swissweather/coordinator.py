@@ -61,7 +61,8 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
         except MeteoFetchError as err:
             self._station_failures += 1
             self._warn_once.warn("station", "Failed to update current weather state: %s", err)
-            return (prev_state if self._station_failures < MAX_STALE_UPDATES else None, True)
+            stale_state = prev_state if prev_state is not None and prev_state.station is not None else None
+            return (stale_state if self._station_failures < MAX_STALE_UPDATES else None, True)
         _LOGGER.debug("Current state: %s", state)
         self._station_failures = 0
         self._warn_once.clear("station")
