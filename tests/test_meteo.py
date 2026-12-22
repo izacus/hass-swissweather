@@ -330,6 +330,24 @@ class TestMeteoClient(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(MeteoFetchError):
             await self.client._async_get_forecast_json("8001", "en")
 
+    async def test_forecast_json_invalid_post_code_raises_fetch_error(self):
+        """Test non-numeric postal code raises MeteoFetchError instead of UnboundLocalError."""
+        with self.assertRaises(MeteoFetchError):
+            await self.client._async_get_forecast_json("invalid", "en")
+
+    async def test_csv_truncated_row_with_none_station_does_not_crash(self):
+        """Test truncated CSV rows with missing station column do not raise AttributeError."""
+        csv_data = (
+            "Station/Location;Date;tre200s0\n"
+            "\n"
+            "SMA;202610040820;16.0\n"
+        )
+        self.mock_session.get.return_value = make_mock_aiohttp_response(text=csv_data)
+        weather = await self.client.async_get_current_weather_for_station("SMA")
+        self.assertIsNotNone(weather)
+        self.assertEqual(weather.airTemperature, (16.0, "°C"))
+        self.assertIsNone(self.client._find_row_for_station([{"Station/Location": None}], "SMA"))
+
     async def test_csv_broken_headers_returns_none_for_station(self):
         """Test CSV with corrupted or HTML error response headers does not crash."""
         html_payload = "<html><body>502 Bad Gateway</body></html>"

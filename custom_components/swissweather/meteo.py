@@ -556,7 +556,7 @@ class MeteoClient:
 
     def _find_row_for_station(self, rows: list[dict[str, str]], station: str) -> dict[str, str] | None:
         return next((row for row in rows
-            if isinstance(row, dict) and row.get('Station/Location', '').casefold() == station.casefold()), None)
+            if isinstance(row, dict) and (row.get('Station/Location') or '').casefold() == station.casefold()), None)
 
     async def _async_get_csv_rows_for_url(self, url: str, encoding: str = 'utf-8') -> list[dict[str, str]]:
         try:
@@ -572,6 +572,10 @@ class MeteoClient:
     async def _async_get_forecast_json(self, postCode: int | str, language: str) -> dict[str, Any]:
         try:
             url = FORECAST_URL.format(int(postCode))
+        except ValueError as err:
+            raise MeteoFetchError(f"Invalid postal code: {postCode}") from err
+
+        try:
             logger.debug("Requesting forecast data from %s...", url)
             async with self.session.get(url, headers =
                 { "User-Agent": FORECAST_USER_AGENT,
