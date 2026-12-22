@@ -150,6 +150,8 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
 
         if all(isinstance(res, MeteoFetchError) for res in raw.values()):
             self._total_failures += 1
+            for _, field_name in POLLEN_TYPE_FIELDS:
+                self._type_failures[field_name] = self._type_failures.get(field_name, 0) + 1
             if prev is None or self._total_failures >= MAX_STALE_UPDATES:
                 raise UpdateFailed("Failed to update pollen data from MeteoSwiss")
             self._warn_once.warn("all", "All pollen fetches failed, keeping stale data")

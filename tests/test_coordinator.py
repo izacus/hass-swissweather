@@ -360,3 +360,30 @@ class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):
         result = await coordinator._async_update_data()
         self.assertIsNotNone(result)
         self.assertEqual(result.timestamp, t1)
+
+    async def test_partial_recovery_after_total_outage_does_not_resurrect_stale_values(self):
+        """Test types that stay down after a full outage drop stale data instead of reusing old readings."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        t_recover = datetime(2026, 10, 5, 8, 0, tzinfo=UTC)
+        coordinator = self._make_coordinator()
+        coordinator.data = self._make_pollen(t0, value=10.0)
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(
+            return_value={field: MeteoFetchError("down") for _, field in POLLEN_TYPE_FIELDS}
+        )
+
+        # Exhaust grace cycles and fail with UpdateFailed (DataUpdateCoordinator keeps self.data).
+        for _ in range(MAX_STALE_UPDATES - 1):
+            coordinator.data = await coordinator._async_update_data()
+        with self.assertRaises(UpdateFailed):
+            await coordinator._async_update_data()
+
+        # One type recovers while the other 6 stay down; those 6 must be None, not stale t0 data.
+        partial: dict = {field: MeteoFetchError("down") for _, field in POLLEN_TYPE_FIELDS}
+        partial["birch"] = (25.0, t_recover)
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(return_value=partial)
+
+        result = await coordinator._async_update_data()
+        self.assertIsNotNone(result)
+        self.assertEqual(result.birch, (25.0, POLLEN_UNIT))
+        self.assertEqual(result.grasses, (None, POLLEN_UNIT))
+        self.assertEqual(result.timestamp, t_recover)
