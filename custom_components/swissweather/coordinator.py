@@ -1,5 +1,6 @@
 """Coordinates updates for weather data."""
 
+import asyncio
 import datetime
 import logging
 from datetime import UTC, timedelta
@@ -45,39 +46,48 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=config_entry,
                          update_interval=update_interval)
 
+    async def _async_fetch_station(
+        self, prev_state: CurrentWeather | None
+    ) -> tuple[CurrentWeather | None, bool]:
+        if self._station_code is None:
+            _LOGGER.debug("Station code not set, not loading current state.")
+            return (None, False)
+        _LOGGER.info("Loading current weather state for %s", self._station_code)
+        try:
+            state = await self._client.async_get_current_weather_for_stations(
+                self._station_code, self._group_station_codes
+            )
+        except MeteoFetchError as err:
+            self._station_failures += 1
+            self._warn_once.warn("station", "Failed to update current weather state: %s", err)
+            return (prev_state if self._station_failures < MAX_STALE_UPDATES else None, True)
+        _LOGGER.debug("Current state: %s", state)
+        self._station_failures = 0
+        self._warn_once.clear("station")
+        return (state, False)
+
+    async def _async_fetch_forecast(
+        self, prev_forecast: WeatherForecast | None
+    ) -> tuple[WeatherForecast | None, bool]:
+        _LOGGER.info("Loading current forecast for %s", self._post_code)
+        try:
+            forecast = await self._client.async_get_forecast(self._post_code)
+        except MeteoFetchError as err:
+            self._forecast_failures += 1
+            self._warn_once.warn("forecast", "Failed to update weather forecast: %s", err)
+            return (prev_forecast if self._forecast_failures < MAX_STALE_UPDATES else None, True)
+        _LOGGER.debug("Current forecast: %s", forecast)
+        self._forecast_failures = 0
+        self._warn_once.clear("forecast")
+        return (forecast, False)
+
     async def _async_update_data(self) -> tuple[CurrentWeather | None, WeatherForecast | None]:
         prev_state, prev_forecast = self.data if self.data is not None else (None, None)
 
-        station_failed = False
-        if self._station_code is None:
-            _LOGGER.debug("Station code not set, not loading current state.")
-            current_state = None
-        else:
-            _LOGGER.info("Loading current weather state for %s", self._station_code)
-            try:
-                current_state = await self._client.async_get_current_weather_for_stations(
-                    self._station_code, self._group_station_codes)
-                _LOGGER.debug("Current state: %s", current_state)
-                self._station_failures = 0
-                self._warn_once.clear("station")
-            except MeteoFetchError as err:
-                station_failed = True
-                self._station_failures += 1
-                self._warn_once.warn("station", "Failed to update current weather state: %s", err)
-                current_state = prev_state if self._station_failures < MAX_STALE_UPDATES else None
-
-        forecast_failed = False
-        try:
-            _LOGGER.info("Loading current forecast for %s", self._post_code)
-            current_forecast = await self._client.async_get_forecast(self._post_code)
-            _LOGGER.debug("Current forecast: %s", current_forecast)
-            self._forecast_failures = 0
-            self._warn_once.clear("forecast")
-        except MeteoFetchError as err:
-            forecast_failed = True
-            self._forecast_failures += 1
-            self._warn_once.warn("forecast", "Failed to update weather forecast: %s", err)
-            current_forecast = prev_forecast if self._forecast_failures < MAX_STALE_UPDATES else None
+        (current_state, station_failed), (current_forecast, forecast_failed) = await asyncio.gather(
+            self._async_fetch_station(prev_state),
+            self._async_fetch_forecast(prev_forecast),
+        )
 
         all_failed = forecast_failed and (self._station_code is None or station_failed)
         if all_failed:

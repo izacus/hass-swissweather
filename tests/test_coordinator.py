@@ -1,4 +1,5 @@
 """Tests for SwissWeather data coordinators."""
+import asyncio
 from datetime import UTC, datetime
 from pathlib import Path
 import sys
@@ -190,6 +191,30 @@ class TestSwissWeatherDataCoordinator(unittest.IsolatedAsyncioTestCase):
         with self.assertLogs("custom_components.swissweather.coordinator", level="WARNING") as logs:
             await coordinator._async_update_data()
         self.assertEqual(len(logs.records), 1)
+
+    async def test_station_and_forecast_fetched_concurrently(self):
+        """Test station weather and forecast requests overlap instead of running sequentially."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        coordinator = self._make_coordinator()
+        station_started = asyncio.Event()
+        forecast_started = asyncio.Event()
+
+        async def slow_station(*_args):
+            station_started.set()
+            await asyncio.wait_for(forecast_started.wait(), timeout=1)
+            return make_weather(t0)
+
+        async def slow_forecast(*_args):
+            forecast_started.set()
+            await asyncio.wait_for(station_started.wait(), timeout=1)
+            return make_forecast(t0)
+
+        coordinator._client.async_get_current_weather_for_stations = AsyncMock(side_effect=slow_station)
+        coordinator._client.async_get_forecast = AsyncMock(side_effect=slow_forecast)
+
+        state, forecast = await coordinator._async_update_data()
+        self.assertIsNotNone(state)
+        self.assertIsNotNone(forecast)
 
 
 class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):

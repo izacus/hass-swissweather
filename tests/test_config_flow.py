@@ -1,4 +1,5 @@
 """Tests for station handling in the config flow."""
+import asyncio
 from pathlib import Path
 import sys
 import unittest
@@ -228,6 +229,52 @@ class TestReconfigureForm(unittest.IsolatedAsyncioTestCase):
             title="Weather at 8001 / No Station / No pollen station",
             data={"postCode": "8001", "weatherWarningsNumber": 1},
         )
+
+    async def test_reconfigure_fetches_sources_concurrently(self):
+        """Test opening reconfigure fetches station list, current weather, and pollen stations in parallel."""
+        flow = ConfigFlow()
+        flow.hass = MagicMock()
+        flow.hass.config.latitude = None
+        flow.hass.config.longitude = None
+        flow._get_reconfigure_entry = MagicMock(return_value=MagicMock(data={"postCode": "8001", "stationCode": "SMA"}))
+
+        started = [asyncio.Event(), asyncio.Event(), asyncio.Event()]
+
+        async def wait_all(index, result):
+            started[index].set()
+            await asyncio.wait_for(asyncio.gather(*(e.wait() for e in started)), timeout=1)
+            return result
+
+        async def load_stations():
+            return await wait_all(0, [])
+
+        async def load_weather():
+            return await wait_all(1, None)
+
+        async def load_pollen():
+            return await wait_all(2, [])
+
+        flow.async_load_station_list = AsyncMock(side_effect=load_stations)
+        flow._async_load_current_weather = AsyncMock(side_effect=load_weather)
+        flow._get_pollen_station_options = AsyncMock(side_effect=load_pollen)
+
+        result = await flow.async_step_reconfigure()
+        self.assertEqual(result["step_id"], "reconfigure")
+
+    async def test_reconfigure_submit_without_group_stations_skips_current_weather(self):
+        """Test submitting reconfigure without group stations does not fetch VQHA80."""
+        flow = ConfigFlow()
+        flow.hass = MagicMock()
+        entry = MagicMock(data={"postCode": "8001", "stationCode": "SMA"})
+        flow._get_reconfigure_entry = MagicMock(return_value=entry)
+        flow.async_load_station_list = AsyncMock(return_value=[])
+        flow._async_load_current_weather = AsyncMock()
+        flow.async_update_reload_and_abort = MagicMock(return_value={"type": "abort", "reason": "reconfigure_successful"})
+
+        await flow.async_step_reconfigure({"weatherWarningsNumber": 1, GROUP_STATIONS_SECTION: {}})
+
+        flow._async_load_current_weather.assert_not_called()
+        flow.async_update_reload_and_abort.assert_called_once()
 
 
 class TestUserStep(unittest.IsolatedAsyncioTestCase):

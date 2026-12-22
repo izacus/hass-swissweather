@@ -1,6 +1,7 @@
 """Config flow for Swiss Weather integration."""
 from __future__ import annotations
 
+import asyncio
 import csv
 import logging
 from collections.abc import Mapping
@@ -91,9 +92,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is None or errors:
             try:
                 if stations is None:
-                    stations = await self.async_load_station_list()
-                station_options = self._get_weather_station_options(stations, "Temperature", use_names=True)
-                pollen_station_options = await self._get_pollen_station_options()
+                    loaded_stations, pollen_station_options = await asyncio.gather(
+                        self.async_load_station_list(),
+                        self._get_pollen_station_options(),
+                    )
+                else:
+                    loaded_stations = stations
+                    pollen_station_options = await self._get_pollen_station_options()
+                station_options = self._get_weather_station_options(loaded_stations, "Temperature", use_names=True)
 
                 # Setup defaults if we're reconfiguring
                 schema = probatio.Schema({
@@ -146,17 +152,21 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Handle the reconfigure step."""
         _LOGGER.info("Reconfigure with user dict %s", user_input)
 
-        stations = await self.async_load_station_list()
-        try:
-            current_weather = await MeteoClient(async_get_clientsession(self.hass)).async_get_current_weather_for_all_stations()
-        except MeteoFetchError:
-            _LOGGER.warning("Failed to load current weather for reconfigure")
-            current_weather = None
+        reconfigure_entry = self._get_reconfigure_entry()
+        current_weather: list[CurrentWeather] | None = None
+        pollen_station_options: list[SelectOptionDict]
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
         if user_input:
-            reconfigure_entry = self._get_reconfigure_entry()
             data = merge_reconfigure_input(reconfigure_entry.data, user_input)
+            has_group_stations = any(data.get(key) for key in CONF_GROUP_STATION_CODES.values())
+            if has_group_stations:
+                stations, current_weather = await asyncio.gather(
+                    self.async_load_station_list(),
+                    self._async_load_current_weather(),
+                )
+            else:
+                stations = await self.async_load_station_list()
             errors, placeholders = validate_main_station(data, stations)
             if not errors:
                 errors, placeholders = validate_group_stations(data, stations, current_weather)
@@ -164,11 +174,22 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(
                     reconfigure_entry, title=_entry_title(data), data=data
                 )
+            if not has_group_stations:
+                current_weather, pollen_station_options = await asyncio.gather(
+                    self._async_load_current_weather(),
+                    self._get_pollen_station_options(),
+                )
+            else:
+                pollen_station_options = await self._get_pollen_station_options()
+        else:
+            stations, current_weather, pollen_station_options = await asyncio.gather(
+                self.async_load_station_list(),
+                self._async_load_current_weather(),
+                self._get_pollen_station_options(),
+            )
 
         station_options = self._get_weather_station_options(stations, "Temperature", use_names=True)
-        pollen_station_options = await self._get_pollen_station_options()
 
-        reconfigure_entry = self._get_reconfigure_entry()
         default_station_code: str | None = None
         default_pollen_station_code: str | None = None
         default_weather_alerts = 1
@@ -257,6 +278,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def _get_distance_sort_key(self, station: WeatherStation) -> float:
         station_distance = self._get_distance_to_station(station)
         return station_distance if station_distance is not None else float("inf")
+
+    async def _async_load_current_weather(self) -> list[CurrentWeather] | None:
+        try:
+            return await MeteoClient(async_get_clientsession(self.hass)).async_get_current_weather_for_all_stations()
+        except MeteoFetchError:
+            _LOGGER.warning("Failed to load current weather for reconfigure")
+            return None
 
     async def async_load_station_list(self, encoding: str = 'ISO-8859-1') -> list[WeatherStation]:
         _LOGGER.info("Requesting station list data...")
