@@ -41,7 +41,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SwissWeatherConfigEntry)
     pollen_coordinator: SwissPollenDataCoordinator | None = None
     if entry.data.get(CONF_POLLEN_STATION_CODE):
         pollen_coordinator = SwissPollenDataCoordinator(hass, entry)
-        await pollen_coordinator.async_config_entry_first_refresh()
+        await pollen_coordinator.async_refresh()
 
     entry.runtime_data = SwissWeatherRuntimeData(
         weather_coordinator=weather_coordinator,
