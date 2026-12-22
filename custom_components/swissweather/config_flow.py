@@ -399,13 +399,17 @@ def merge_reconfigure_input(data: Mapping[str, Any], user_input: dict[str, Any])
     group_input = user_input.pop(GROUP_STATIONS_SECTION, {})
     merged = {**data, **user_input}
     for key in (CONF_STATION_CODE, CONF_POLLEN_STATION_CODE):
-        if not user_input.get(key):
+        value = str(user_input.get(key) or "").strip()
+        if value:
+            merged[key] = value
+        else:
             merged.pop(key, None)
     if merged.get(CONF_WEATHER_WARNINGS_NUMBER) is not None:
         merged[CONF_WEATHER_WARNINGS_NUMBER] = int(merged[CONF_WEATHER_WARNINGS_NUMBER])
     for key in CONF_GROUP_STATION_CODES.values():
-        if group_input.get(key):
-            merged[key] = group_input[key]
+        value = str(group_input.get(key) or "").strip()
+        if CONF_STATION_CODE in merged and value:
+            merged[key] = value
         else:
             merged.pop(key, None)
     return merged

@@ -54,6 +54,14 @@ class TestMergeReconfigureInput(unittest.TestCase):
         self.assertEqual(data, {"postCode": "8001", "weatherWarningsNumber": 2})
         self.assertIsInstance(data["weatherWarningsNumber"], int)
 
+    def test_clearing_main_station_drops_group_stations(self):
+        """Test clearing the main station also drops group station overrides."""
+        data = merge_reconfigure_input(
+            {"postCode": "8001", "stationCode": "SMA", "windStationCode": "KLO"},
+            {"weatherWarningsNumber": 1, GROUP_STATIONS_SECTION: {"windStationCode": "KLO"}},
+        )
+        self.assertEqual(data, {"postCode": "8001", "weatherWarningsNumber": 1})
+
 
 class TestStationOptions(unittest.IsolatedAsyncioTestCase):
     """Test loading and filtering of the station list."""
