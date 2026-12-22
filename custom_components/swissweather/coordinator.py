@@ -1,6 +1,7 @@
 """Coordinates updates for weather data."""
 
 import asyncio
+from dataclasses import replace
 import datetime
 import logging
 from datetime import UTC, timedelta
@@ -106,7 +107,9 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
 
         if current_forecast is not None and current_forecast.warnings is not None:
             # Remove all warnings that have expired and sort them via severity.
-            current_forecast.warnings = self._sort_filter_weather_alerts(current_forecast.warnings)
+            filtered_warnings = self._sort_filter_weather_alerts(current_forecast.warnings)
+            if filtered_warnings != current_forecast.warnings:
+                current_forecast = replace(current_forecast, warnings=filtered_warnings)
 
         return (current_state, current_forecast)
 

@@ -22,6 +22,9 @@ from custom_components.swissweather.meteo import (
     CurrentState,
     CurrentWeather,
     MeteoFetchError,
+    Warning,
+    WarningLevel,
+    WarningType,
     WeatherForecast,
 )
 from custom_components.swissweather.pollen import POLLEN_TYPE_FIELDS, POLLEN_UNIT, CurrentPollen
@@ -215,6 +218,33 @@ class TestSwissWeatherDataCoordinator(unittest.IsolatedAsyncioTestCase):
         state, forecast = await coordinator._async_update_data()
         self.assertIsNotNone(state)
         self.assertIsNotNone(forecast)
+
+    async def test_warning_filtering_does_not_mutate_previous_forecast(self):
+        """Test expiring warnings on stale forecast does not mutate cached previous data in place."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        expired_warning = Warning(
+            WarningType.WIND,
+            WarningLevel.MODERATE_HAZARD,
+            "Old wind warning",
+            "Old wind warning",
+            False,
+            datetime(2020, 1, 1, tzinfo=UTC),
+            datetime(2020, 1, 2, tzinfo=UTC),
+            [],
+        )
+        initial_forecast = WeatherForecast(
+            CurrentState((14.0, "°C"), 1, "sunny", t0),
+            [], [], [], [], [expired_warning],
+        )
+        coordinator = self._make_coordinator()
+        coordinator.data = (make_weather(t0), initial_forecast)
+        coordinator._client.async_get_current_weather_for_stations = AsyncMock(return_value=make_weather(t0))
+        coordinator._client.async_get_forecast = AsyncMock(side_effect=MeteoFetchError("down"))
+
+        _, res_forecast = await coordinator._async_update_data()
+        self.assertIsNotNone(res_forecast)
+        self.assertEqual(res_forecast.warnings, [])
+        self.assertEqual(initial_forecast.warnings, [expired_warning])
 
 
 class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):
