@@ -73,6 +73,8 @@ def first_or_none(value: FloatValue | None) -> float | None:
         return None
     return value[0]
 
+FORECAST_FALLBACK_SENSOR_KEYS = frozenset({"time", "temperature"})
+
 SENSORS: list[SwissWeatherSensorEntry] = [
     SwissWeatherSensorEntry("time", "Time", lambda weather: weather.date, None, SensorDeviceClass.TIMESTAMP, None),
     SwissWeatherSensorEntry("temperature", "Temperature", lambda weather: first_or_none(weather.airTemperature), UnitOfTemperature.CELSIUS, SensorDeviceClass.TEMPERATURE, SensorStateClass.MEASUREMENT),
@@ -121,7 +123,8 @@ async def async_setup_entry(
     else:
         id_combo = f"{postCode}-{stationCode}"
     deviceInfo = DeviceInfo(entry_type=DeviceEntryType.SERVICE, name=f"MeteoSwiss at {id_combo}", identifiers={(DOMAIN, f"swissweather-{id_combo}")})
-    entities: list[SensorEntity] = [SwissWeatherSensor(postCode, deviceInfo, sensorEntry, coordinator) for sensorEntry in SENSORS]
+    weather_sensors = SENSORS if stationCode else [s for s in SENSORS if s.key in FORECAST_FALLBACK_SENSOR_KEYS]
+    entities: list[SensorEntity] = [SwissWeatherSensor(postCode, deviceInfo, sensorEntry, coordinator) for sensorEntry in weather_sensors]
 
     pollenCoordinator = config_entry.runtime_data.pollen_coordinator
     if pollenStationCode and pollenCoordinator is not None:
