@@ -156,6 +156,41 @@ class TestSwissWeatherDataCoordinator(unittest.IsolatedAsyncioTestCase):
         self.assertIs(state, fresh_station)
         self.assertIs(forecast, fresh_forecast)
 
+    async def test_no_station_does_not_log_warning(self):
+        """Test missing optional station code logs at debug instead of warning."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        coordinator = self._make_coordinator(station_code=None)
+        coordinator._client.async_get_forecast = AsyncMock(return_value=make_forecast(t0))
+
+        with self.assertLogs("custom_components.swissweather.coordinator", level="DEBUG") as logs:
+            await coordinator._async_update_data()
+
+        self.assertFalse(any(r.levelname == "WARNING" for r in logs.records))
+        self.assertTrue(any("Station code not set" in r.getMessage() for r in logs.records))
+
+    async def test_consecutive_failures_warn_once_then_debug(self):
+        """Test repeated weather fetch failures warn once and downgrade repeats to debug."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        coordinator = self._make_coordinator()
+        coordinator.data = (make_weather(t0), make_forecast(t0))
+        coordinator._client.async_get_current_weather_for_stations = AsyncMock(side_effect=MeteoFetchError("down"))
+        coordinator._client.async_get_forecast = AsyncMock(return_value=make_forecast(t0))
+
+        with self.assertLogs("custom_components.swissweather.coordinator", level="DEBUG") as logs:
+            coordinator.data = await coordinator._async_update_data()
+            coordinator.data = await coordinator._async_update_data()
+
+        station_records = [r for r in logs.records if "Failed to update current weather state" in r.getMessage()]
+        self.assertEqual([r.levelname for r in station_records], ["WARNING", "DEBUG"])
+
+        # After recovery, a subsequent failure warns again.
+        coordinator._client.async_get_current_weather_for_stations = AsyncMock(return_value=make_weather(t0))
+        coordinator.data = await coordinator._async_update_data()
+        coordinator._client.async_get_current_weather_for_stations = AsyncMock(side_effect=MeteoFetchError("down again"))
+        with self.assertLogs("custom_components.swissweather.coordinator", level="WARNING") as logs:
+            await coordinator._async_update_data()
+        self.assertEqual(len(logs.records), 1)
+
 
 class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):
     """Test error handling, stale data, and shared timestamp in SwissPollenDataCoordinator."""
@@ -241,3 +276,19 @@ class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaises(UpdateFailed):
             await coordinator._async_update_data()
+
+    async def test_consecutive_pollen_failures_warn_once_then_debug(self):
+        """Test repeated pollen fetch failures warn once and downgrade repeats to debug."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        coordinator = self._make_coordinator()
+        coordinator.data = self._make_pollen(t0)
+        partial = {field: (20.0, t0) for _, field in POLLEN_TYPE_FIELDS}
+        partial["birch"] = MeteoFetchError("timeout")
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(return_value=partial)
+
+        with self.assertLogs("custom_components.swissweather.coordinator", level="DEBUG") as logs:
+            coordinator.data = await coordinator._async_update_data()
+            coordinator.data = await coordinator._async_update_data()
+
+        birch_records = [r for r in logs.records if "Failed to update pollen birch" in r.getMessage()]
+        self.assertEqual([r.levelname for r in birch_records], ["WARNING", "DEBUG"])

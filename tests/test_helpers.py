@@ -1,4 +1,5 @@
 """Tests for helper functions and data conversion in meteo.py and pollen.py."""
+import logging
 from pathlib import Path
 import sys
 import unittest
@@ -7,6 +8,8 @@ import unittest
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
+
+from custom_components.swissweather.helpers import WarnOnce
 
 from custom_components.swissweather.meteo import (
     StationInfo,
@@ -122,6 +125,32 @@ class TestPollenHelpers(unittest.TestCase):
         self.assertIsNone(pollen_to_float("invalid"))
         self.assertEqual(pollen_to_float("12.5"), 12.5)
         self.assertEqual(pollen_to_float("0.0"), 0.0)
+
+
+class TestWarnOnce(unittest.TestCase):
+    """Test keyed warn-once logging helper."""
+
+    def test_warns_once_per_key_until_cleared(self):
+        """Test repeated warnings for the same key downgrade to debug until cleared."""
+        test_logger = logging.getLogger("test.swissweather.warn_once")
+        warn_once = WarnOnce(test_logger)
+
+        with self.assertLogs(test_logger, level="DEBUG") as logs:
+            warn_once.warn("station", "Missing %s", "SMA")
+            warn_once.warn("station", "Missing %s", "SMA")
+            warn_once.warn("forecast", "Failed %s", "8001")
+            warn_once.clear("station")
+            warn_once.warn("station", "Missing %s", "SMA")
+
+        self.assertEqual(
+            [(r.levelname, r.getMessage()) for r in logs.records],
+            [
+                ("WARNING", "Missing SMA"),
+                ("DEBUG", "Missing SMA"),
+                ("WARNING", "Failed 8001"),
+                ("WARNING", "Missing SMA"),
+            ],
+        )
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ from .const import (
     CONF_STATION_CODE,
     DOMAIN,
 )
+from .helpers import WarnOnce
 from .meteo import CurrentWeather, FloatValue, MeteoClient, MeteoFetchError, Warning, WeatherForecast
 from .pollen import POLLEN_TYPE_FIELDS, POLLEN_UNIT, CurrentPollen, PollenClient
 
@@ -39,6 +40,7 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
         self._station_failures = 0
         self._forecast_failures = 0
         self._total_failures = 0
+        self._warn_once = WarnOnce(_LOGGER)
         update_interval = timedelta(minutes=10)
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=config_entry,
                          update_interval=update_interval)
@@ -48,7 +50,7 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
 
         station_failed = False
         if self._station_code is None:
-            _LOGGER.warning("Station code not set, not loading current state.")
+            _LOGGER.debug("Station code not set, not loading current state.")
             current_state = None
         else:
             _LOGGER.info("Loading current weather state for %s", self._station_code)
@@ -57,10 +59,11 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
                     self._station_code, self._group_station_codes)
                 _LOGGER.debug("Current state: %s", current_state)
                 self._station_failures = 0
+                self._warn_once.clear("station")
             except MeteoFetchError as err:
-                _LOGGER.warning("Failed to update current weather state: %s", err)
                 station_failed = True
                 self._station_failures += 1
+                self._warn_once.warn("station", "Failed to update current weather state: %s", err)
                 current_state = prev_state if self._station_failures < MAX_STALE_UPDATES else None
 
         forecast_failed = False
@@ -69,10 +72,11 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
             current_forecast = await self._client.async_get_forecast(self._post_code)
             _LOGGER.debug("Current forecast: %s", current_forecast)
             self._forecast_failures = 0
+            self._warn_once.clear("forecast")
         except MeteoFetchError as err:
-            _LOGGER.warning("Failed to update weather forecast: %s", err)
             forecast_failed = True
             self._forecast_failures += 1
+            self._warn_once.warn("forecast", "Failed to update weather forecast: %s", err)
             current_forecast = prev_forecast if self._forecast_failures < MAX_STALE_UPDATES else None
 
         all_failed = forecast_failed and (self._station_code is None or station_failed)
@@ -117,13 +121,14 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
         self._client = PollenClient(session, hass.config.language)
         self._type_failures: dict[str, int] = {}
         self._total_failures = 0
+        self._warn_once = WarnOnce(_LOGGER)
         update_interval = timedelta(minutes=60)
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=config_entry,
                          update_interval=update_interval, always_update=False)
 
     async def _async_update_data(self) -> CurrentPollen | None:
         if self._pollen_station_code is None:
-            _LOGGER.warning("Pollen code not set, not loading current state.")
+            _LOGGER.debug("Pollen code not set, not loading current state.")
             return None
 
         _LOGGER.info("Loading current pollen state for %s", self._pollen_station_code)
@@ -134,10 +139,11 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
             self._total_failures += 1
             if prev is None or self._total_failures >= MAX_STALE_UPDATES:
                 raise UpdateFailed("Failed to update pollen data from MeteoSwiss")
-            _LOGGER.warning("All pollen fetches failed, keeping stale data")
+            self._warn_once.warn("all", "All pollen fetches failed, keeping stale data")
             return prev
 
         self._total_failures = 0
+        self._warn_once.clear("all")
         values: dict[str, FloatValue] = {}
         fresh_timestamps: list[datetime.datetime] = []
         used_stale = False
@@ -145,8 +151,8 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
         for _, field_name in POLLEN_TYPE_FIELDS:
             res = raw[field_name]
             if isinstance(res, MeteoFetchError):
-                _LOGGER.warning("Failed to update pollen %s: %s", field_name, res)
                 self._type_failures[field_name] = self._type_failures.get(field_name, 0) + 1
+                self._warn_once.warn(field_name, "Failed to update pollen %s: %s", field_name, res)
                 if prev is not None and self._type_failures[field_name] < MAX_STALE_UPDATES:
                     values[field_name] = getattr(prev, field_name)
                     used_stale = True
@@ -154,6 +160,7 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
                     values[field_name] = (None, POLLEN_UNIT)
             else:
                 self._type_failures[field_name] = 0
+                self._warn_once.clear(field_name)
                 values[field_name] = (res[0], POLLEN_UNIT)
                 if res[1] is not None:
                     fresh_timestamps.append(res[1])

@@ -95,12 +95,17 @@ class TestPollenClient(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(timestamp)
 
     async def test_get_current_pollen_for_station_type_not_found(self):
-        """Test station not found in dataset."""
+        """Test station not found in dataset warns once and logs debug on repeats."""
         self.mock_session.get.return_value = make_mock_aiohttp_response(json_data=self.pollen_data["birke"])
 
-        value, timestamp = await self.client.async_get_current_pollen_for_station_type("UNKNOWN", "birke")
-        self.assertIsNone(value)
-        self.assertIsNone(timestamp)
+        with self.assertLogs("custom_components.swissweather.pollen", level="DEBUG") as logs:
+            value, timestamp = await self.client.async_get_current_pollen_for_station_type("UNKNOWN", "birke")
+            self.assertIsNone(value)
+            self.assertIsNone(timestamp)
+            await self.client.async_get_current_pollen_for_station_type("UNKNOWN", "birke")
+
+        not_found = [r for r in logs.records if "Couldn't find UNKNOWN" in r.getMessage()]
+        self.assertEqual([r.levelname for r in not_found], ["WARNING", "DEBUG"])
 
     async def test_get_current_pollen_for_station_type_no_current(self):
         """Test station present but current data is null."""

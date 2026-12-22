@@ -9,6 +9,8 @@ from typing import Any
 
 import aiohttp
 
+from .helpers import WarnOnce
+
 logger = logging.getLogger(__name__)
 
 
@@ -219,6 +221,7 @@ class MeteoClient:
     def __init__(self, session: aiohttp.ClientSession, language: str | None = DEFAULT_LANGUAGE) -> None:
         self.session = session
         self.language = to_meteoswiss_language(language)
+        self._warn_once = WarnOnce(logger)
 
     async def async_get_current_weather_for_all_stations(self) -> list[CurrentWeather] | None:
         logger.debug("Retrieving current weather for all stations ...")
@@ -236,9 +239,10 @@ class MeteoClient:
         logger.debug("Retrieving current weather...")
         data = await self._async_get_current_weather_line_for_station(station)
         if data is None:
-            logger.warning("Couldn't find data for station %s", station)
+            self._warn_once.warn(("station", station), "Couldn't find data for station %s", station)
             return None
 
+        self._warn_once.clear(("station", station))
         return self._get_current_data_for_row(data)
 
     """
@@ -256,8 +260,9 @@ class MeteoClient:
             return None
         main_row = self._find_row_for_station(rows, station)
         if main_row is None:
-            logger.warning("Couldn't find data for station %s", station)
+            self._warn_once.warn(("station", station), "Couldn't find data for station %s", station)
             return None
+        self._warn_once.clear(("station", station))
         weather = self._get_current_data_for_row(main_row)
         if weather is None:
             return None
@@ -266,8 +271,9 @@ class MeteoClient:
             group_row = self._find_row_for_station(rows, group_station)
             group_weather = self._get_current_data_for_row(group_row) if group_row is not None else None
             if group_weather is None:
-                logger.warning("Couldn't find data for %s station %s", group, group_station)
+                self._warn_once.warn((group, group_station), "Couldn't find data for %s station %s", group, group_station)
                 continue
+            self._warn_once.clear((group, group_station))
             for field in STATION_GROUP_FIELDS[group]:
                 value = getattr(group_weather, field)
                 if value is not None and value[0] is not None:
