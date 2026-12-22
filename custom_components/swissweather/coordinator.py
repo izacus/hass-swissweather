@@ -172,7 +172,7 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
         if used_stale and prev is not None:
             timestamp = prev.timestamp
         else:
-            timestamp = fresh_timestamps[0] if fresh_timestamps else None
+            timestamp = max(fresh_timestamps) if fresh_timestamps else None
 
         return CurrentPollen(
             self._pollen_station_code,

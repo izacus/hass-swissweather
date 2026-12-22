@@ -159,6 +159,25 @@ class TestPollenClient(unittest.IsolatedAsyncioTestCase):
         pollen = await self.client.async_get_current_pollen_for_station("PZH")
         self.assertIsNone(pollen)
 
+    async def test_get_current_pollen_uses_latest_timestamp(self):
+        """Test station pollen timestamp picks the latest timestamp across plant types."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        t1 = datetime(2026, 10, 4, 9, 0, tzinfo=UTC)
+        self.client.async_get_current_pollen_for_station_types = AsyncMock(
+            return_value={
+                "birch": (10.0, t0),
+                "grasses": (20.0, t1),
+                "alder": (0.0, t0),
+                "hazel": (0.0, t0),
+                "beech": (0.0, t0),
+                "ash": (0.0, t0),
+                "oak": (0.0, t0),
+            }
+        )
+        pollen = await self.client.async_get_current_pollen_for_station("PZH")
+        self.assertIsNotNone(pollen)
+        self.assertEqual(pollen.timestamp, t1)
+
     async def test_get_pollen_station_list_http_error(self):
         """Test station list returns None on non-200 HTTP status."""
         self.mock_session.get.return_value = make_mock_aiohttp_response(status=500, text="Internal Server Error")

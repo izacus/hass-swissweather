@@ -173,7 +173,7 @@ class PollenClient:
 
         return CurrentPollen(
             stationAbbrev,
-            timestamps[0] if timestamps else None,
+            max(timestamps) if timestamps else None,
             (values["birch"], POLLEN_UNIT),
             (values["grasses"], POLLEN_UNIT),
             (values["alder"], POLLEN_UNIT),

@@ -292,3 +292,16 @@ class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):
 
         birch_records = [r for r in logs.records if "Failed to update pollen birch" in r.getMessage()]
         self.assertEqual([r.levelname for r in birch_records], ["WARNING", "DEBUG"])
+
+    async def test_pollen_timestamp_uses_latest_across_types(self):
+        """Test shared pollen timestamp uses the newest measurement across all types."""
+        t0 = datetime(2026, 10, 4, 8, 0, tzinfo=UTC)
+        t1 = datetime(2026, 10, 4, 9, 0, tzinfo=UTC)
+        coordinator = self._make_coordinator()
+        mixed = {field: (10.0, t0) for _, field in POLLEN_TYPE_FIELDS}
+        mixed["oak"] = (20.0, t1)
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(return_value=mixed)
+
+        result = await coordinator._async_update_data()
+        self.assertIsNotNone(result)
+        self.assertEqual(result.timestamp, t1)
