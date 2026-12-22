@@ -135,6 +135,7 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
         self._client = PollenClient(session, hass.config.language)
         self._type_failures: dict[str, int] = {}
         self._total_failures = 0
+        self._has_loaded = False
         self._warn_once = WarnOnce(_LOGGER)
         update_interval = timedelta(minutes=60)
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=config_entry,
@@ -153,12 +154,13 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
             self._total_failures += 1
             for _, field_name in POLLEN_TYPE_FIELDS:
                 self._type_failures[field_name] = self._type_failures.get(field_name, 0) + 1
-            if prev is None or self._total_failures >= MAX_STALE_UPDATES:
+            if (prev is None and not self._has_loaded) or self._total_failures >= MAX_STALE_UPDATES:
                 raise UpdateFailed("Failed to update pollen data from MeteoSwiss")
             self._warn_once.warn("all", "All pollen fetches failed, keeping stale data")
             return prev
 
         self._total_failures = 0
+        self._has_loaded = True
         self._warn_once.clear("all")
         values: dict[str, FloatValue] = {}
         fresh_timestamps: list[datetime.datetime] = []

@@ -300,6 +300,24 @@ class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):
         )
         self.assertIsNone(await coordinator._async_update_data())
 
+    async def test_off_season_transient_failure_uses_grace_cycles(self):
+        """Test transient total failures after an off-season load keep None during grace cycles."""
+        coordinator = self._make_coordinator()
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(
+            return_value={field: (None, None) for _, field in POLLEN_TYPE_FIELDS}
+        )
+        coordinator.data = await coordinator._async_update_data()
+        self.assertIsNone(coordinator.data)
+
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(
+            return_value={field: MeteoFetchError("down") for _, field in POLLEN_TYPE_FIELDS}
+        )
+        for _ in range(MAX_STALE_UPDATES - 1):
+            self.assertIsNone(await coordinator._async_update_data())
+
+        with self.assertRaises(UpdateFailed):
+            await coordinator._async_update_data()
+
     async def test_initial_total_pollen_failure_raises_update_failed(self):
         """Test initial setup raises UpdateFailed when all pollen fetches fail."""
         coordinator = self._make_coordinator()
