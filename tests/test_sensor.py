@@ -1,4 +1,5 @@
 """Tests for SwissWeather sensor entities."""
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -15,12 +16,16 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from custom_components.swissweather.meteo import Warning, WarningLevel, WarningType
 from custom_components.swissweather.sensor import (
     POLLEN_SENSORS,
+    SENSORS,
+    SwissPollenLevelSensor,
     SwissPollenSensor,
+    SwissWeatherSensor,
     SwissWeatherSingleWarningLevelSensor,
     SwissWeatherSingleWarningSensor,
     SwissWeatherWarningsSensor,
     async_setup_entry,
 )
+from custom_components.swissweather.weather import SwissWeather
 
 
 class TestSwissWeatherWarningAvailability(unittest.TestCase):
@@ -154,3 +159,55 @@ class TestSensorRegistryCleanup(unittest.IsolatedAsyncioTestCase):
             ["8001.time", "8001.temperature", "8001.warnings", "8001.warning.0", "8001.warning.level.0"],
         )
         registry.async_remove.assert_called_once_with("sensor.wind_speed_at_8001")
+
+
+class TestEntityLocalization(unittest.TestCase):
+    """Test entity translation keys and preserved entity IDs."""
+
+    def test_entity_ids_and_translation_keys(self):
+        """Test all entities use translation_key with preserved legacy entity IDs."""
+        device_info = DeviceInfo(identifiers={("swissweather", "swissweather-8001-SMA")})
+        weather_coord = MagicMock(data=None)
+        pollen_coord = MagicMock(data=None)
+
+        weather_entity = SwissWeather(weather_coord, "8001", "SMA")
+        self.assertTrue(weather_entity.has_entity_name)
+        self.assertEqual(weather_entity.translation_key, "weather")
+        self.assertEqual(weather_entity.entity_id, "weather.weather_at_8001")
+
+        sensors = (
+            [SwissWeatherSensor("8001", device_info, entry, weather_coord) for entry in SENSORS]
+            + [SwissPollenSensor("8001", "PZH", device_info, entry, pollen_coord) for entry in POLLEN_SENSORS]
+            + [SwissPollenLevelSensor("8001", "PZH", device_info, entry, pollen_coord) for entry in POLLEN_SENSORS if entry.device_class is None]
+            + [
+                SwissWeatherWarningsSensor("8001", device_info, weather_coord),
+                SwissWeatherSingleWarningSensor("8001", 0, device_info, weather_coord),
+                SwissWeatherSingleWarningSensor("8001", 1, device_info, weather_coord),
+                SwissWeatherSingleWarningLevelSensor("8001", 0, device_info, weather_coord),
+                SwissWeatherSingleWarningLevelSensor("8001", 1, device_info, weather_coord),
+            ]
+        )
+
+        # Spot-check preserved entity IDs across all entity categories.
+        by_uid = {s.unique_id: s for s in sensors}
+        self.assertEqual(by_uid["8001.temperature"].entity_id, "sensor.temperature_at_8001")
+        self.assertEqual(by_uid["8001.gust_peak1s"].entity_id, "sensor.wind_gusts_peak_1s_at_8001")
+        self.assertEqual(by_uid["8001.pressure_qff"].entity_id, "sensor.air_pressure_sea_level_qff_at_8001")
+        self.assertEqual(by_uid["8001.warnings"].entity_id, "sensor.weather_warnings_at_8001")
+        self.assertEqual(by_uid["8001.warning.0"].entity_id, "sensor.most_severe_weather_warning_at_8001")
+        self.assertEqual(by_uid["8001.warning.1"].entity_id, "sensor.weather_warning_2_at_8001")
+        self.assertEqual(by_uid["8001.warning.1"].translation_placeholders, {"number": "2"})
+        self.assertEqual(by_uid["8001.warning.level.0"].entity_id, "sensor.most_severe_weather_warning_level_at_8001")
+        self.assertEqual(by_uid["8001.warning.level.1"].entity_id, "sensor.weather_warning_2_level_at_8001")
+        self.assertEqual(by_uid["pollen-8001.pollen-time"].entity_id, "sensor.pollen_time_at_8001_pzh")
+        self.assertEqual(by_uid["pollen-8001.birch"].entity_id, "sensor.pollen_birch_at_8001_pzh")
+        self.assertEqual(by_uid["pollen-level-8001.birch"].entity_id, "sensor.pollen_birch_level_at_8001_pzh")
+
+        comp_dir = WORKSPACE_ROOT / "custom_components" / "swissweather"
+        for path in (comp_dir / "strings.json", comp_dir / "translations" / "en.json"):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIn(weather_entity.translation_key, data["entity"]["weather"])
+            for sensor in sensors:
+                self.assertTrue(sensor.has_entity_name)
+                self.assertIsNotNone(sensor.translation_key)
+                self.assertIn(sensor.translation_key, data["entity"]["sensor"])

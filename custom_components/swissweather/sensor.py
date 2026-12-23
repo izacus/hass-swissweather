@@ -34,6 +34,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import slugify
 
 from . import (
     SwissPollenDataCoordinator,
@@ -146,15 +147,17 @@ async def async_setup_entry(
 
 
 class SwissWeatherSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorEntity):
+    _attr_has_entity_name = True
+
     def __init__(self, post_code:str, device_info: DeviceInfo, sensor_entry:SwissWeatherSensorEntry, coordinator:SwissWeatherDataCoordinator) -> None:
         super().__init__(coordinator)
         self.entity_description = SensorEntityDescription(key=sensor_entry.key,
-                                                          name=sensor_entry.description,
+                                                          translation_key=sensor_entry.key,
                                                           native_unit_of_measurement=sensor_entry.native_unit,
                                                           device_class=sensor_entry.device_class,
                                                           state_class=sensor_entry.state_class)
         self._sensor_entry = sensor_entry
-        self._attr_name = f"{sensor_entry.description} at {post_code}"
+        self.entity_id = f"sensor.{slugify(f'{sensor_entry.description} at {post_code}')}"
         self._attr_unique_id = f"{post_code}.{sensor_entry.key}"
         self._attr_device_info = device_info
         self._attr_attribution = "Source: MeteoSwiss"
@@ -193,13 +196,14 @@ def get_color_for_warning_level(level: WarningLevel | None) -> str:
 class SwissWeatherWarningsSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorEntity):
     """Shows count of current alterts and their content as attributes."""
 
+    _attr_has_entity_name = True
     _unrecorded_attributes = frozenset({MATCH_ALL})
 
     def __init__(self, post_code:str, device_info: DeviceInfo, coordinator:SwissWeatherDataCoordinator) -> None:
         super().__init__(coordinator)
         self.entity_description = SensorEntityDescription(key="warnings",
-                                                          name="Weather Warnings")
-        self._attr_name = f"Weather warnings at {post_code}"
+                                                          translation_key="warnings")
+        self.entity_id = f"sensor.{slugify(f'Weather warnings at {post_code}')}"
         self._attr_unique_id = f"{post_code}.warnings"
         self._attr_device_info = device_info
         self._attr_attribution = "Source: MeteoSwiss"
@@ -242,6 +246,7 @@ class SwissWeatherWarningsSensor(CoordinatorEntity[SwissWeatherDataCoordinator],
 class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorEntity):
     """Shows type and detail of a weather warning."""
 
+    _attr_has_entity_name = True
     _unrecorded_attributes = frozenset({MATCH_ALL})
     index = 0
 
@@ -249,18 +254,19 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
         super().__init__(coordinator)
         if index == 0:
             key = "warnings.most_severe"
-            name = "Most severe weather warning"
-            attr_name = f"Most severe weather warning at {post_code}"
+            translation_key = "most_severe_weather_warning"
+            entity_id_name = f"Most severe weather warning at {post_code}"
         else:
             key = f"warnings.{index}"
-            name = f"Weather warning {index + 1}"
-            attr_name  = f"Weather warning {index + 1} at {post_code}"
+            translation_key = "weather_warning"
+            entity_id_name = f"Weather warning {index + 1} at {post_code}"
+            self._attr_translation_placeholders = {"number": str(index + 1)}
 
         self.index = index
         self.entity_description = SensorEntityDescription(key=key,
-                                                          name=name,
+                                                          translation_key=translation_key,
                                                           device_class=SensorDeviceClass.ENUM)
-        self._attr_name = attr_name
+        self.entity_id = f"sensor.{slugify(entity_id_name)}"
         self._attr_unique_id = f"{post_code}.warning.{index}"
         self._attr_device_info = device_info
         self._attr_attribution = "Source: MeteoSwiss"
@@ -311,6 +317,7 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
 class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorEntity):
     """Shows severity of the weather warning."""
 
+    _attr_has_entity_name = True
     _unrecorded_attributes = frozenset({MATCH_ALL})
     index = 0
 
@@ -318,18 +325,19 @@ class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoo
         super().__init__(coordinator)
         if index == 0:
             key = "warnings.most_severe.level"
-            name = "Most severe weather warning level"
-            attr_name = f"Most severe weather warning level at {post_code}"
+            translation_key = "most_severe_weather_warning_level"
+            entity_id_name = f"Most severe weather warning level at {post_code}"
         else:
             key = f"warnings.{index}.level"
-            name = f"Weather warning level {index + 1}"
-            attr_name  = f"Weather warning {index + 1} level at {post_code}"
+            translation_key = "weather_warning_level"
+            entity_id_name = f"Weather warning {index + 1} level at {post_code}"
+            self._attr_translation_placeholders = {"number": str(index + 1)}
 
         self.index = index
         self.entity_description = SensorEntityDescription(key=key,
-                                                          name=name,
+                                                          translation_key=translation_key,
                                                           device_class=SensorDeviceClass.ENUM)
-        self._attr_name = attr_name
+        self.entity_id = f"sensor.{slugify(entity_id_name)}"
         self._attr_unique_id = f"{post_code}.warning.level.{index}"
         self._attr_device_info = device_info
         self._attr_attribution = "Source: MeteoSwiss"
@@ -370,6 +378,7 @@ class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoo
         return "mdi:alert"
 
 class SwissPollenSensor(CoordinatorEntity[SwissPollenDataCoordinator], SensorEntity):
+    _attr_has_entity_name = True
 
     def __init__(self, post_code:str, station_code: str, device_info: DeviceInfo, sensor_entry:SwissPollenSensorEntry, coordinator:SwissPollenDataCoordinator) -> None:
         super().__init__(coordinator)
@@ -378,12 +387,13 @@ class SwissPollenSensor(CoordinatorEntity[SwissPollenDataCoordinator], SensorEnt
         if sensor_entry.device_class is SensorDeviceClass.TIMESTAMP:
             state_class = None
             unit = None
+        translation_key = "pollen_time" if sensor_entry.key == "pollen-time" else f"pollen_{sensor_entry.key}"
         self.entity_description = SensorEntityDescription(key=sensor_entry.key,
-                                                        name=sensor_entry.description,
+                                                        translation_key=translation_key,
                                                         native_unit_of_measurement=unit,
                                                         state_class=state_class)
         self._sensor_entry = sensor_entry
-        self._attr_name = f"{sensor_entry.description} at {post_code} - {station_code}"
+        self.entity_id = f"sensor.{slugify(f'{sensor_entry.description} at {post_code} - {station_code}')}"
         self._attr_unique_id = f"pollen-{post_code}.{sensor_entry.key}"
         self._attr_device_info = device_info
         self._attr_device_class = sensor_entry.device_class
@@ -412,15 +422,16 @@ def get_color_for_pollen_level(level: PollenLevel | None) -> str:
 
 class SwissPollenLevelSensor(CoordinatorEntity[SwissPollenDataCoordinator], SensorEntity):
 
+    _attr_has_entity_name = True
     _unrecorded_attributes = frozenset({MATCH_ALL})
 
     def __init__(self, post_code:str, station_code: str, device_info: DeviceInfo, sensor_entry:SwissPollenSensorEntry, coordinator:SwissPollenDataCoordinator) -> None:
         super().__init__(coordinator)
         self.entity_description = SensorEntityDescription(key=sensor_entry.key,
-                                                        name=sensor_entry.description,
+                                                        translation_key=f"pollen_level_{sensor_entry.key}",
                                                         device_class=SensorDeviceClass.ENUM)
         self._sensor_entry = sensor_entry
-        self._attr_name = f"{sensor_entry.description} level at {post_code} - {station_code}"
+        self.entity_id = f"sensor.{slugify(f'{sensor_entry.description} level at {post_code} - {station_code}')}"
         self._attr_unique_id = f"pollen-level-{post_code}.{sensor_entry.key}"
         self._attr_device_info = device_info
         self._attr_options = [PollenLevel.NONE, PollenLevel.LOW, PollenLevel.MEDIUM, PollenLevel.STRONG, PollenLevel.VERY_STRONG]

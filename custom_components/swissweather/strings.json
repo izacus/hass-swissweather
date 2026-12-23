@@ -50,5 +50,113 @@
         }
       }
     }
+  },
+  "entity": {
+    "weather": {
+      "weather": {
+        "name": "Weather"
+      }
+    },
+    "sensor": {
+      "time": {
+        "name": "Time"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "precipitation": {
+        "name": "Precipitation"
+      },
+      "sunshine": {
+        "name": "Sunshine"
+      },
+      "global_radiation": {
+        "name": "Global radiation"
+      },
+      "humidity": {
+        "name": "Relative humidity"
+      },
+      "dew_point": {
+        "name": "Dew point"
+      },
+      "wind_direction": {
+        "name": "Wind direction"
+      },
+      "wind_speed": {
+        "name": "Wind speed"
+      },
+      "gust_peak1s": {
+        "name": "Wind gusts - Peak 1s"
+      },
+      "pressure": {
+        "name": "Air pressure"
+      },
+      "pressure_qff": {
+        "name": "Air pressure - Sea level (QFF)"
+      },
+      "pressure_qnh": {
+        "name": "Air pressure - Sea level (QNH)"
+      },
+      "warnings": {
+        "name": "Weather warnings"
+      },
+      "most_severe_weather_warning": {
+        "name": "Most severe weather warning"
+      },
+      "weather_warning": {
+        "name": "Weather warning {number}"
+      },
+      "most_severe_weather_warning_level": {
+        "name": "Most severe weather warning level"
+      },
+      "weather_warning_level": {
+        "name": "Weather warning {number} level"
+      },
+      "pollen_time": {
+        "name": "Pollen time"
+      },
+      "pollen_birch": {
+        "name": "Pollen - Birch"
+      },
+      "pollen_grasses": {
+        "name": "Pollen - Grasses"
+      },
+      "pollen_alder": {
+        "name": "Pollen - Alder"
+      },
+      "pollen_hazel": {
+        "name": "Pollen - Hazel"
+      },
+      "pollen_beech": {
+        "name": "Pollen - Beech"
+      },
+      "pollen_ash": {
+        "name": "Pollen - Ash"
+      },
+      "pollen_oak": {
+        "name": "Pollen - Oak"
+      },
+      "pollen_level_birch": {
+        "name": "Pollen - Birch level"
+      },
+      "pollen_level_grasses": {
+        "name": "Pollen - Grasses level"
+      },
+      "pollen_level_alder": {
+        "name": "Pollen - Alder level"
+      },
+      "pollen_level_hazel": {
+        "name": "Pollen - Hazel level"
+      },
+      "pollen_level_beech": {
+        "name": "Pollen - Beech level"
+      },
+      "pollen_level_ash": {
+        "name": "Pollen - Ash level"
+      },
+      "pollen_level_oak": {
+        "name": "Pollen - Oak level"
+      }
+    }
   }
 }
