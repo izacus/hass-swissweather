@@ -68,7 +68,7 @@
                 "name": "Précipitations"
             },
             "sunshine": {
-                "name": "Ensoleillement"
+                "name": "Durée d'ensoleillement"
             },
             "global_radiation": {
                 "name": "Rayonnement global"
@@ -86,7 +86,7 @@
                 "name": "Vitesse du vent"
             },
             "gust_peak1s": {
-                "name": "Rafales (pic 1s)"
+                "name": "Rafale (intégration 1 s)"
             },
             "pressure": {
                 "name": "Pression atmosphérique"

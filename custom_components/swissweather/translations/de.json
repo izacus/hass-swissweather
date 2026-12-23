@@ -92,10 +92,10 @@
                 "name": "Luftdruck"
             },
             "pressure_qff": {
-                "name": "Luftdruck auf Meereshöhe (QFF)"
+                "name": "Luftdruck auf Meeresniveau (QFF)"
             },
             "pressure_qnh": {
-                "name": "Luftdruck auf Meereshöhe (QNH)"
+                "name": "Luftdruck auf Meeresniveau (QNH)"
             },
             "warnings": {
                 "name": "Wetterwarnungen"
