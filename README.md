@@ -1,12 +1,23 @@
-# MeteoSwiss integration for HASS
+<p align="center">
+  <img src="custom_components/swissweather/brand/icon.png" alt="Swiss Weather" width="128" />
+</p>
 
-This is an integration to download data from [MeteoSwiss](https://www.meteoschweiz.admin.ch/#tab=forecast-map).
+<h1 align="center">Swiss Weather (MeteoSwiss) for Home Assistant</h1>
 
-It currently supports:
-  * Current weather state - temperature, precipitation, humidity, wind, etc. for a given autmated measurement station.
-  * Hourly and daily weather forecast based on a location encoded with post nurmber, including the 8-day MeteoSwiss forecast.
-  * Weather warnings (e.g. floods, fires, earthquake dangers, etc.) for the set location.
-  * Pollen measurement status across a set of automated stations.
+Home Assistant custom integration for [MeteoSwiss](https://www.meteoschweiz.admin.ch/#tab=forecast-map) weather measurements, forecasts, warnings, and pollen data.
+
+## Features
+
+- **Current weather measurements:** Temperature, precipitation, sunshine duration, global radiation, relative humidity, dew point, wind speed/direction/gusts, and air pressure (station, QFF, QNH) from MeteoSwiss automated weather stations.
+- **Per-group station overrides:** Optionally pull individual measurement groups (temperature, precipitation, wind, pressure, sunshine) from different stations via the Reconfigure flow when your nearest station does not measure everything.
+- **Hourly and daily forecasts:** 8-day daily forecast and hourly forecast (including precipitation, wind, and sunshine) for any Swiss postal code.
+- **Weather warnings:** Warning count sensor plus configurable per-warning type and severity sensors with details, validity times, and links.
+- **Pollen data:** Hourly pollen concentrations (`p/m³`) and official MeteoSwiss load classes for birch, grasses, alder, hazel, beech, ash, and oak.
+- **Language support:** Localized config flow, entity names, pollen load classes, and upstream MeteoSwiss warning texts in **English, German, French, and Italian**, following your Home Assistant language setting.
+
+## Requirements
+
+- Home Assistant **2026.10.0** or newer.
 
 ## Installation
 
@@ -14,43 +25,43 @@ It currently supports:
 
 ### With HACS
 
-1. Go to HACS page in Home Assistant
-2. Click "three dots" in upper right corner and select "Custom Repositories..."
-3. Enter `https://github.com/izacus/hass-swissweather` into "Repository" field
-4. Select "Integration"
-5. Click "Add"
-6. On "Integrations" tab click "Explore And Download Repositories"
-7. Enter "Swiss Weather" in search box and download the integration
-8. Restart HASS
+1. Open **HACS** in Home Assistant (or click the button above).
+2. Search for **Swiss Weather** and select it. (If it does not appear, open the three-dots menu in the top right, select **Custom repositories**, add `https://github.com/izacus/hass-swissweather` as category **Integration**, and search again.)
+3. Click **Download**.
+4. Restart Home Assistant.
 
-### Configure integration
+## Configuration
 
-Add Swiss Weather integration to Home Assistant. You'll be asked for a few pieces of information:
+Go to **Settings > Devices & services > Add integration** and search for **Swiss Weather**:
 
-* **Post Code**: The post code of your location, used for forecast and weather alerts - e.g. 8001 for Zurich.
-* **Station code**: The station code of weather station measuring live data near you. Choose the closest station within reason - e.g. it probably doesn't make sense to select "Uetliberg" to get data in Zurich due to altitude difference. Choose Kloten on Fluntern instead. If not set, limited data will be pulled from the forecast.
-* **Pollen station code**: The station code of pollen measurement station for pollen data. Same rules apply as before.
-* **Number of weather warning entities**: This sets the number of separate entities created for weather warnings. By default is one - entities are created only for the most severe weather warning. You can increase this to create separate entities for 2nd most severe, 3rd, etc.
+- **Postal code:** Swiss postal code used for forecasts and weather warnings (e.g. `8001` for Zurich).
+- **Weather station (optional):** Automated measurement station for current weather values, sorted by distance to your Home Assistant location. Pick a station at a similar altitude (for example, Fluntern or Kloten rather than Uetliberg for Zurich). If omitted, only temperature and timestamp are populated from the forecast.
+- **Pollen measuring station (optional):** Station for hourly pollen counts and load levels.
+- **Number of weather warnings:** Number of separate warning/level sensor pairs to create (default `1`, for the most severe active warning; up to `10`).
 
-### Example Weather Alert mushroom card
+### Reconfiguring
 
-Data for weather alert needs to be pulled out of a card. Example mushroom template card which shows most severe weather alert and a badge for more:
+Open the integration entry and select **Reconfigure** to change or clear the weather station, pollen station, warning count, or to configure **Measurements from other stations** (per-group station overrides).
+
+## Example Weather Warning Card
+
+Example [Mushroom](https://github.com/piitaya/lovelace-mushroom) template card displaying the most severe active warning with a badge when multiple warnings are active:
 
 ```yaml
 type: custom:mushroom-template-card
 entity: sensor.most_severe_weather_warning_at_8000
 icon: mdi:alert
-primary: " {{states('sensor.most_severe_weather_warning_at_8000') }} - {{states('sensor.most_severe_weather_warning_level_at_8000')}}"
-secondary: "{{state_attr('sensor.most_severe_weather_warning_at_8000', 'text')}}"
+primary: "{{ states('sensor.most_severe_weather_warning_at_8000') }} - {{ states('sensor.most_severe_weather_warning_level_at_8000') }}"
+secondary: "{{ state_attr('sensor.most_severe_weather_warning_at_8000', 'text') }}"
 color: >
-  {{ state_attr('sensor.most_severe_weather_warning_level_at_8000','icon_color') }}
+  {{ state_attr('sensor.most_severe_weather_warning_level_at_8000', 'icon_color') }}
 badge_color: red
 badge_icon: |
-  {% set number_of_warnings=states("sensor.weather_warnings_at_8000") |int %}
+  {% set number_of_warnings = states('sensor.weather_warnings_at_8000') | int(0) %}
   {% if number_of_warnings > 9 %}
     mdi:numeric-9-plus
-  {% elif number_of_warnings > 1 and number_of_warnings < 10 %}
-    mdi:numeric-{{number_of_warnings}}
+  {% elif number_of_warnings > 1 %}
+    mdi:numeric-{{ number_of_warnings }}
   {% endif %}
 multiline_secondary: true
 tap_action:
@@ -58,5 +69,5 @@ tap_action:
 visibility:
   - condition: state
     entity: sensor.most_severe_weather_warning_at_8000
-    state_not: unavailable 
+    state_not: unavailable
 ```
