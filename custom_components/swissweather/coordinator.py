@@ -19,7 +19,15 @@ from .const import (
     DOMAIN,
 )
 from .helpers import WarnOnce
-from .meteo import CurrentWeather, FloatValue, MeteoClient, MeteoFetchError, Warning, WeatherForecast
+from .meteo import (
+    CurrentWeather,
+    FloatValue,
+    MeteoClient,
+    MeteoFetchError,
+    Warning,
+    WeatherForecast,
+    to_meteoswiss_language,
+)
 from .pollen import POLLEN_TYPE_FIELDS, POLLEN_UNIT, CurrentPollen, PollenClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,6 +92,7 @@ class SwissWeatherDataCoordinator(DataUpdateCoordinator[tuple[CurrentWeather | N
         return (forecast, False)
 
     async def _async_update_data(self) -> tuple[CurrentWeather | None, WeatherForecast | None]:
+        self._client.language = to_meteoswiss_language(self.hass.config.language)
         prev_state, prev_forecast = self.data if self.data is not None else (None, None)
 
         (current_state, station_failed), (current_forecast, forecast_failed) = await asyncio.gather(
@@ -146,6 +155,7 @@ class SwissPollenDataCoordinator(DataUpdateCoordinator[CurrentPollen | None]):
             _LOGGER.debug("Pollen code not set, not loading current state.")
             return None
 
+        self._client.language = to_meteoswiss_language(self.hass.config.language)
         _LOGGER.info("Loading current pollen state for %s", self._pollen_station_code)
         prev = self.data
         raw = await self._client.async_get_current_pollen_for_station_types(self._pollen_station_code)

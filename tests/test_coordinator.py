@@ -300,6 +300,22 @@ class TestSwissPollenDataCoordinator(unittest.IsolatedAsyncioTestCase):
         )
         self.assertIsNone(await coordinator._async_update_data())
 
+    async def test_language_syncs_with_hass_config_on_refresh(self):
+        """Test changing hass.config.language updates the client language on refresh."""
+        coordinator = self._make_coordinator()
+        coordinator.hass.config.language = "fr-CH"
+        coordinator._client.async_get_current_pollen_for_station_types = AsyncMock(
+            return_value={field: (None, None) for _, field in POLLEN_TYPE_FIELDS}
+        )
+        await coordinator._async_update_data()
+        self.assertEqual(coordinator._client.language, "fr")
+
+        weather_coordinator = TestSwissWeatherDataCoordinator()._make_coordinator(station_code=None)
+        weather_coordinator.hass.config.language = "de-CH"
+        weather_coordinator._client.async_get_forecast = AsyncMock(return_value=make_forecast(datetime(2026, 10, 4, 8, 0, tzinfo=UTC)))
+        await weather_coordinator._async_update_data()
+        self.assertEqual(weather_coordinator._client.language, "de")
+
     async def test_off_season_transient_failure_uses_grace_cycles(self):
         """Test transient total failures after an off-season load keep None during grace cycles."""
         coordinator = self._make_coordinator()
