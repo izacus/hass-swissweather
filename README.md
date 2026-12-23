@@ -21,12 +21,12 @@ Home Assistant custom integration for [MeteoSwiss](https://www.meteoschweiz.admi
 
 ## Installation
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=izacus&repository=hass-swissweather&category=integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=izacus&repository=hass-swissweather&category=integration)
 
-### With HACS
+### With Home Assistant Marketplace
 
-1. Open **HACS** in Home Assistant (or click the button above).
-2. Search for **Swiss Weather** and select it. (If it does not appear, open the three-dots menu in the top right, select **Custom repositories**, add `https://github.com/izacus/hass-swissweather` as category **Integration**, and search again.)
+1. Go to **Settings > Marketplace** in Home Assistant (or click the button above).
+2. Search for **Swiss Weather** and select it. (If it does not appear, add `https://github.com/izacus/hass-swissweather` as a custom repository of category **Integration**.)
 3. Click **Download**.
 4. Restart Home Assistant.
 
@@ -34,10 +34,10 @@ Home Assistant custom integration for [MeteoSwiss](https://www.meteoschweiz.admi
 
 Go to **Settings > Devices & services > Add integration** and search for **Swiss Weather**:
 
-- **Postal code:** Swiss postal code used for forecasts and weather warnings (e.g. `8001` for Zurich).
-- **Weather station (optional):** Automated measurement station for current weather values, sorted by distance to your Home Assistant location. Pick a station at a similar altitude (for example, Fluntern or Kloten rather than Uetliberg for Zurich). If omitted, only temperature and timestamp are populated from the forecast.
+- **Postal code for forecast data:** Swiss postal code used for forecasts and weather warnings (e.g. `8001` for Zurich).
+- **Weather station for current weather state (optional):** Automated measurement station for current weather values, sorted by distance to your Home Assistant location. Pick a station at a similar altitude (for example, Fluntern or Kloten rather than Uetliberg for Zurich). If omitted, only temperature and timestamp are populated from the forecast.
 - **Pollen measuring station (optional):** Station for hourly pollen counts and load levels.
-- **Number of weather warnings:** Number of separate warning/level sensor pairs to create (default `1`, for the most severe active warning; up to `10`).
+- **Number of weather warnings to show as separate entities:** Number of separate warning/level sensor pairs to create (default `1`, for the most severe active warning; up to `10`).
 
 ### Reconfiguring
 
