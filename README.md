@@ -8,7 +8,12 @@ Home Assistant custom integration for [MeteoSwiss](https://www.meteoschweiz.admi
 
 ## Features
 
-- **Current weather measurements:** Temperature, precipitation, sunshine duration, global radiation, relative humidity, dew point, wind speed/direction/gusts, and air pressure (station, QFF, QNH) from MeteoSwiss automated weather stations.
+- **Current weather measurements** (from MeteoSwiss automated weather stations):
+  - Temperature, relative humidity, and dew point
+  - Precipitation
+  - Sunshine duration and global radiation
+  - Wind speed, wind direction, and 1s peak gusts
+  - Air pressure (station, QFF, and QNH)
 - **Per-group station overrides:** Optionally pull individual measurement groups (temperature, precipitation, wind, pressure, sunshine) from different stations via the Reconfigure flow when your nearest station does not measure everything.
 - **Hourly and daily forecasts:** 8-day daily forecast and hourly forecast (including precipitation, wind, and sunshine) for any Swiss postal code.
 - **Weather warnings:** Warning count sensor plus configurable per-warning type and severity sensors with details, validity times, and links.
