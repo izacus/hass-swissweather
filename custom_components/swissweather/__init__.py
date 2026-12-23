@@ -8,6 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import (
     CONF_POLLEN_STATION_CODE,
@@ -31,6 +32,18 @@ class SwissWeatherRuntimeData:
 
 
 type SwissWeatherConfigEntry = ConfigEntry[SwissWeatherRuntimeData]
+
+
+def build_device_info(post_code: str, station_code: str | None) -> DeviceInfo:
+    """Build DeviceInfo for a Swiss Weather config entry."""
+    id_combo = f"{post_code}" if station_code is None else f"{post_code}-{station_code}"
+    return DeviceInfo(
+        entry_type=DeviceEntryType.SERVICE,
+        identifiers={(DOMAIN, f"swissweather-{id_combo}")},
+        manufacturer="MeteoSwiss",
+        name=f"MeteoSwiss at {id_combo}",
+        configuration_url="https://www.meteoswiss.admin.ch/",
+    )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SwissWeatherConfigEntry) -> bool:

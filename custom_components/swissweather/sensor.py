@@ -30,7 +30,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -40,13 +40,13 @@ from . import (
     SwissPollenDataCoordinator,
     SwissWeatherConfigEntry,
     SwissWeatherDataCoordinator,
+    build_device_info,
 )
 from .const import (
     CONF_POLLEN_STATION_CODE,
     CONF_POST_CODE,
     CONF_STATION_CODE,
     CONF_WEATHER_WARNINGS_NUMBER,
-    DOMAIN,
 )
 from .meteo import CurrentWeather, FloatValue, Warning, WarningLevel, WarningType, WeatherForecast
 from .pollen import CurrentPollen, PollenLevel, get_pollen_level
@@ -119,11 +119,7 @@ async def async_setup_entry(
     else:
         numberOfWeatherWarnings = int(numberOfWeatherWarnings)
 
-    if stationCode is None:
-        id_combo = f"{postCode}"
-    else:
-        id_combo = f"{postCode}-{stationCode}"
-    deviceInfo = DeviceInfo(entry_type=DeviceEntryType.SERVICE, name=f"MeteoSwiss at {id_combo}", identifiers={(DOMAIN, f"swissweather-{id_combo}")})
+    deviceInfo = build_device_info(postCode, stationCode)
     weather_sensors = SENSORS if stationCode else [s for s in SENSORS if s.key in FORECAST_FALLBACK_SENSOR_KEYS]
     entities: list[SensorEntity] = [SwissWeatherSensor(postCode, deviceInfo, sensorEntry, coordinator) for sensorEntry in weather_sensors]
 

@@ -15,12 +15,11 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import slugify
 
-from . import SwissWeatherConfigEntry, SwissWeatherDataCoordinator
-from .const import CONF_POST_CODE, CONF_STATION_CODE, DOMAIN
+from . import SwissWeatherConfigEntry, SwissWeatherDataCoordinator, build_device_info
+from .const import CONF_POST_CODE, CONF_STATION_CODE
 from .meteo import (
     CurrentWeather,
     FloatValue,
@@ -65,11 +64,7 @@ class SwissWeather(SingleCoordinatorWeatherEntity[SwissWeatherDataCoordinator]):
         stationCode: str | None,
     ) -> None:
         super().__init__(coordinator)
-        if stationCode is None:
-            id_combo = f"{postCode}"
-        else:
-            id_combo = f"{postCode}-{stationCode}"
-        self._attr_device_info = DeviceInfo(entry_type=DeviceEntryType.SERVICE, name=f"MeteoSwiss at {id_combo}", identifiers={(DOMAIN, f"swissweather-{id_combo}")})
+        self._attr_device_info = build_device_info(postCode, stationCode)
         self._postCode = postCode
         self.entity_id = f"weather.{slugify(f'Weather at {postCode}')}"
         self._attr_attribution = "Source: MeteoSwiss"
