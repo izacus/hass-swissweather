@@ -50,5 +50,113 @@
                 }
             }
         }
+    },
+    "entity": {
+        "weather": {
+            "weather": {
+                "name": "Météo"
+            }
+        },
+        "sensor": {
+            "time": {
+                "name": "Heure de mesure"
+            },
+            "temperature": {
+                "name": "Température"
+            },
+            "precipitation": {
+                "name": "Précipitations"
+            },
+            "sunshine": {
+                "name": "Ensoleillement"
+            },
+            "global_radiation": {
+                "name": "Rayonnement global"
+            },
+            "humidity": {
+                "name": "Humidité relative"
+            },
+            "dew_point": {
+                "name": "Point de rosée"
+            },
+            "wind_direction": {
+                "name": "Direction du vent"
+            },
+            "wind_speed": {
+                "name": "Vitesse du vent"
+            },
+            "gust_peak1s": {
+                "name": "Rafales (pic 1s)"
+            },
+            "pressure": {
+                "name": "Pression atmosphérique"
+            },
+            "pressure_qff": {
+                "name": "Pression au niveau de la mer (QFF)"
+            },
+            "pressure_qnh": {
+                "name": "Pression au niveau de la mer (QNH)"
+            },
+            "warnings": {
+                "name": "Avis de dangers"
+            },
+            "most_severe_weather_warning": {
+                "name": "Avis de danger le plus élevé"
+            },
+            "weather_warning": {
+                "name": "Avis de danger {number}"
+            },
+            "most_severe_weather_warning_level": {
+                "name": "Degré de l'avis de danger le plus élevé"
+            },
+            "weather_warning_level": {
+                "name": "Degré de l'avis de danger {number}"
+            },
+            "pollen_time": {
+                "name": "Heure de mesure du pollen"
+            },
+            "pollen_birch": {
+                "name": "Pollen - Bouleau"
+            },
+            "pollen_grasses": {
+                "name": "Pollen - Graminées"
+            },
+            "pollen_alder": {
+                "name": "Pollen - Aulne"
+            },
+            "pollen_hazel": {
+                "name": "Pollen - Noisetier"
+            },
+            "pollen_beech": {
+                "name": "Pollen - Hêtre"
+            },
+            "pollen_ash": {
+                "name": "Pollen - Frêne"
+            },
+            "pollen_oak": {
+                "name": "Pollen - Chêne"
+            },
+            "pollen_level_birch": {
+                "name": "Charge pollinique - Bouleau"
+            },
+            "pollen_level_grasses": {
+                "name": "Charge pollinique - Graminées"
+            },
+            "pollen_level_alder": {
+                "name": "Charge pollinique - Aulne"
+            },
+            "pollen_level_hazel": {
+                "name": "Charge pollinique - Noisetier"
+            },
+            "pollen_level_beech": {
+                "name": "Charge pollinique - Hêtre"
+            },
+            "pollen_level_ash": {
+                "name": "Charge pollinique - Frêne"
+            },
+            "pollen_level_oak": {
+                "name": "Charge pollinique - Chêne"
+            }
+        }
     }
 }

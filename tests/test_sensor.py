@@ -204,7 +204,8 @@ class TestEntityLocalization(unittest.TestCase):
         self.assertEqual(by_uid["pollen-level-8001.birch"].entity_id, "sensor.pollen_birch_level_at_8001_pzh")
 
         comp_dir = WORKSPACE_ROOT / "custom_components" / "swissweather"
-        for path in (comp_dir / "strings.json", comp_dir / "translations" / "en.json"):
+        translation_files = [comp_dir / "strings.json", *sorted((comp_dir / "translations").glob("*.json"))]
+        for path in translation_files:
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertIn(weather_entity.translation_key, data["entity"]["weather"])
             for sensor in sensors:

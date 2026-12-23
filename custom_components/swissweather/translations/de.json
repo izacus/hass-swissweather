@@ -50,5 +50,113 @@
                 }
             }
         }
+    },
+    "entity": {
+        "weather": {
+            "weather": {
+                "name": "Wetter"
+            }
+        },
+        "sensor": {
+            "time": {
+                "name": "Messzeitpunkt"
+            },
+            "temperature": {
+                "name": "Temperatur"
+            },
+            "precipitation": {
+                "name": "Niederschlag"
+            },
+            "sunshine": {
+                "name": "Sonnenscheindauer"
+            },
+            "global_radiation": {
+                "name": "Globalstrahlung"
+            },
+            "humidity": {
+                "name": "Relative Luftfeuchtigkeit"
+            },
+            "dew_point": {
+                "name": "Taupunkt"
+            },
+            "wind_direction": {
+                "name": "Windrichtung"
+            },
+            "wind_speed": {
+                "name": "Windgeschwindigkeit"
+            },
+            "gust_peak1s": {
+                "name": "Böenspitze (1s)"
+            },
+            "pressure": {
+                "name": "Luftdruck"
+            },
+            "pressure_qff": {
+                "name": "Luftdruck auf Meereshöhe (QFF)"
+            },
+            "pressure_qnh": {
+                "name": "Luftdruck auf Meereshöhe (QNH)"
+            },
+            "warnings": {
+                "name": "Wetterwarnungen"
+            },
+            "most_severe_weather_warning": {
+                "name": "Stärkste Wetterwarnung"
+            },
+            "weather_warning": {
+                "name": "Wetterwarnung {number}"
+            },
+            "most_severe_weather_warning_level": {
+                "name": "Warnstufe der stärksten Wetterwarnung"
+            },
+            "weather_warning_level": {
+                "name": "Warnstufe Wetterwarnung {number}"
+            },
+            "pollen_time": {
+                "name": "Pollen-Messzeitpunkt"
+            },
+            "pollen_birch": {
+                "name": "Pollen - Birke"
+            },
+            "pollen_grasses": {
+                "name": "Pollen - Gräser"
+            },
+            "pollen_alder": {
+                "name": "Pollen - Erle"
+            },
+            "pollen_hazel": {
+                "name": "Pollen - Hasel"
+            },
+            "pollen_beech": {
+                "name": "Pollen - Buche"
+            },
+            "pollen_ash": {
+                "name": "Pollen - Esche"
+            },
+            "pollen_oak": {
+                "name": "Pollen - Eiche"
+            },
+            "pollen_level_birch": {
+                "name": "Pollenbelastung - Birke"
+            },
+            "pollen_level_grasses": {
+                "name": "Pollenbelastung - Gräser"
+            },
+            "pollen_level_alder": {
+                "name": "Pollenbelastung - Erle"
+            },
+            "pollen_level_hazel": {
+                "name": "Pollenbelastung - Hasel"
+            },
+            "pollen_level_beech": {
+                "name": "Pollenbelastung - Buche"
+            },
+            "pollen_level_ash": {
+                "name": "Pollenbelastung - Esche"
+            },
+            "pollen_level_oak": {
+                "name": "Pollenbelastung - Eiche"
+            }
+        }
     }
 }
