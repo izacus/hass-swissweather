@@ -1,0 +1,211 @@
+{
+    "config": {
+        "abort": {
+            "already_configured": "Il dispositivo è già configurato"
+        },
+        "error": {
+            "cannot_connect": "Connessione non riuscita",
+            "invalid_auth": "Autenticazione non valida",
+            "unknown": "Errore imprevisto",
+            "unknown_station": "Stazione di misura sconosciuta {station}.",
+            "no_group_values": "La stazione di misura {station} non fornisce attualmente valori misurati per {group}. Se la stazione è temporaneamente fuori servizio, riprova più tardi.",
+            "invalid_post_code": "Il codice postale (NPA) deve essere numerico, ad es. 6900."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "stationCode": "Stazione meteo per i valori misurati attuali",
+                    "postCode": "Codice postale (NPA) per i dati di previsione",
+                    "pollenStationCode": "Stazione di misura dei pollini",
+                    "weatherWarningsNumber": "Numero di avvisi di pericolo da mostrare come entità separate (predefinito: 1)"
+                },
+                "data_description": {
+                    "stationCode": "Facoltativo. Stazione di misura per valori attuali come vento e precipitazioni. Senza stazione, viene mostrata solo la temperatura prevista.",
+                    "postCode": "Codice postale svizzero (NPA), ad es. 6900.",
+                    "pollenStationCode": "Facoltativo. Stazione di misura per le concentrazioni polliniche attuali."
+                }
+            },
+            "reconfigure": {
+                "data": {
+                    "stationCode": "Stazione meteo per i valori misurati attuali",
+                    "pollenStationCode": "Stazione di misura dei pollini",
+                    "weatherWarningsNumber": "Numero di avvisi di pericolo da mostrare come entità separate (predefinito: 1)"
+                },
+                "data_description": {
+                    "stationCode": "Facoltativo. Stazione di misura per valori attuali come vento e precipitazioni. Senza stazione, viene mostrata solo la temperatura prevista.",
+                    "pollenStationCode": "Facoltativo. Stazione di misura per le concentrazioni polliniche attuali."
+                },
+                "sections": {
+                    "groupStations": {
+                        "name": "Valori misurati da altre stazioni",
+                        "description": "Consente di prelevare un gruppo di valori misurati da un'altra stazione di misura. I campi vuoti utilizzano la stazione meteo selezionata sopra.",
+                        "data": {
+                            "temperatureStationCode": "Temperatura, umidità e punto di rugiada",
+                            "precipitationStationCode": "Precipitazioni",
+                            "windStationCode": "Vento",
+                            "pressureStationCode": "Pressione atmosferica",
+                            "sunshineStationCode": "Soleggiamento e radiazione globale"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "entity": {
+        "weather": {
+            "weather": {
+                "name": "Meteo"
+            }
+        },
+        "sensor": {
+            "time": {
+                "name": "Ora della misura"
+            },
+            "temperature": {
+                "name": "Temperatura"
+            },
+            "precipitation": {
+                "name": "Precipitazioni"
+            },
+            "sunshine": {
+                "name": "Soleggiamento"
+            },
+            "global_radiation": {
+                "name": "Radiazione globale"
+            },
+            "humidity": {
+                "name": "Umidità relativa"
+            },
+            "dew_point": {
+                "name": "Punto di rugiada"
+            },
+            "wind_direction": {
+                "name": "Direzione del vento"
+            },
+            "wind_speed": {
+                "name": "Velocità del vento"
+            },
+            "gust_peak1s": {
+                "name": "Raffica del vento (1 s)"
+            },
+            "pressure": {
+                "name": "Pressione atmosferica"
+            },
+            "pressure_qff": {
+                "name": "Pressione al livello del mare (QFF)"
+            },
+            "pressure_qnh": {
+                "name": "Pressione al livello del mare (QNH)"
+            },
+            "warnings": {
+                "name": "Avvisi di pericolo"
+            },
+            "most_severe_weather_warning": {
+                "name": "Avviso di pericolo più elevato"
+            },
+            "weather_warning": {
+                "name": "Avviso di pericolo {number}"
+            },
+            "most_severe_weather_warning_level": {
+                "name": "Grado dell'avviso di pericolo più elevato"
+            },
+            "weather_warning_level": {
+                "name": "Grado dell'avviso di pericolo {number}"
+            },
+            "pollen_time": {
+                "name": "Ora della misura dei pollini"
+            },
+            "pollen_birch": {
+                "name": "Pollini - Betulla"
+            },
+            "pollen_grasses": {
+                "name": "Pollini - Graminacee"
+            },
+            "pollen_alder": {
+                "name": "Pollini - Ontano"
+            },
+            "pollen_hazel": {
+                "name": "Pollini - Nocciolo"
+            },
+            "pollen_beech": {
+                "name": "Pollini - Faggio"
+            },
+            "pollen_ash": {
+                "name": "Pollini - Frassino"
+            },
+            "pollen_oak": {
+                "name": "Pollini - Quercia"
+            },
+            "pollen_level_birch": {
+                "name": "Concentrazione pollinica - Betulla",
+                "state": {
+                    "none": "Nessuna",
+                    "low": "Debole",
+                    "medium": "Moderata",
+                    "strong": "Forte",
+                    "very_strong": "Molto forte"
+                }
+            },
+            "pollen_level_grasses": {
+                "name": "Concentrazione pollinica - Graminacee",
+                "state": {
+                    "none": "Nessuna",
+                    "low": "Debole",
+                    "medium": "Moderata",
+                    "strong": "Forte",
+                    "very_strong": "Molto forte"
+                }
+            },
+            "pollen_level_alder": {
+                "name": "Concentrazione pollinica - Ontano",
+                "state": {
+                    "none": "Nessuna",
+                    "low": "Debole",
+                    "medium": "Moderata",
+                    "strong": "Forte",
+                    "very_strong": "Molto forte"
+                }
+            },
+            "pollen_level_hazel": {
+                "name": "Concentrazione pollinica - Nocciolo",
+                "state": {
+                    "none": "Nessuna",
+                    "low": "Debole",
+                    "medium": "Moderata",
+                    "strong": "Forte",
+                    "very_strong": "Molto forte"
+                }
+            },
+            "pollen_level_beech": {
+                "name": "Concentrazione pollinica - Faggio",
+                "state": {
+                    "none": "Nessuna",
+                    "low": "Debole",
+                    "medium": "Moderata",
+                    "strong": "Forte",
+                    "very_strong": "Molto forte"
+                }
+            },
+            "pollen_level_ash": {
+                "name": "Concentrazione pollinica - Frassino",
+                "state": {
+                    "none": "Nessuna",
+                    "low": "Debole",
+                    "medium": "Moderata",
+                    "strong": "Forte",
+                    "very_strong": "Molto forte"
+                }
+            },
+            "pollen_level_oak": {
+                "name": "Concentrazione pollinica - Quercia",
+                "state": {
+                    "none": "Nessuna",
+                    "low": "Debole",
+                    "medium": "Moderata",
+                    "strong": "Forte",
+                    "very_strong": "Molto forte"
+                }
+            }
+        }
+    }
+}
