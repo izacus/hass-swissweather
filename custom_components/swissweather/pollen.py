@@ -35,11 +35,11 @@ POLLEN_TYPE_FIELDS: tuple[tuple[str, str], ...] = (
 
 class PollenLevel(StrEnum):
     """ Marks pollen level """
-    NONE = "None"
-    LOW = "Low"
-    MEDIUM = "Medium"
-    STRONG = "Strong"
-    VERY_STRONG = "Very Strong"
+    NONE = "none"
+    LOW = "low"
+    MEDIUM = "medium"
+    STRONG = "strong"
+    VERY_STRONG = "very_strong"
 
 # Plant-specific load thresholds (low, medium, strong) based on official MeteoSwiss classification:
 # https://www.meteoswiss.admin.ch/dam/jcr:43b4f361-8bc1-4af7-a232-c126de0f2f80/Belastungsklassen-der-allergenen-Pollenarten_E.pdf

@@ -137,25 +137,74 @@
                 "name": "Pollen - Eiche"
             },
             "pollen_level_birch": {
-                "name": "Pollenbelastung - Birke"
+                "name": "Pollenbelastung - Birke",
+                "state": {
+                    "none": "Keine",
+                    "low": "Schwach",
+                    "medium": "Mässig",
+                    "strong": "Stark",
+                    "very_strong": "Sehr stark"
+                }
             },
             "pollen_level_grasses": {
-                "name": "Pollenbelastung - Gräser"
+                "name": "Pollenbelastung - Gräser",
+                "state": {
+                    "none": "Keine",
+                    "low": "Schwach",
+                    "medium": "Mässig",
+                    "strong": "Stark",
+                    "very_strong": "Sehr stark"
+                }
             },
             "pollen_level_alder": {
-                "name": "Pollenbelastung - Erle"
+                "name": "Pollenbelastung - Erle",
+                "state": {
+                    "none": "Keine",
+                    "low": "Schwach",
+                    "medium": "Mässig",
+                    "strong": "Stark",
+                    "very_strong": "Sehr stark"
+                }
             },
             "pollen_level_hazel": {
-                "name": "Pollenbelastung - Hasel"
+                "name": "Pollenbelastung - Hasel",
+                "state": {
+                    "none": "Keine",
+                    "low": "Schwach",
+                    "medium": "Mässig",
+                    "strong": "Stark",
+                    "very_strong": "Sehr stark"
+                }
             },
             "pollen_level_beech": {
-                "name": "Pollenbelastung - Buche"
+                "name": "Pollenbelastung - Buche",
+                "state": {
+                    "none": "Keine",
+                    "low": "Schwach",
+                    "medium": "Mässig",
+                    "strong": "Stark",
+                    "very_strong": "Sehr stark"
+                }
             },
             "pollen_level_ash": {
-                "name": "Pollenbelastung - Esche"
+                "name": "Pollenbelastung - Esche",
+                "state": {
+                    "none": "Keine",
+                    "low": "Schwach",
+                    "medium": "Mässig",
+                    "strong": "Stark",
+                    "very_strong": "Sehr stark"
+                }
             },
             "pollen_level_oak": {
-                "name": "Pollenbelastung - Eiche"
+                "name": "Pollenbelastung - Eiche",
+                "state": {
+                    "none": "Keine",
+                    "low": "Schwach",
+                    "medium": "Mässig",
+                    "strong": "Stark",
+                    "very_strong": "Sehr stark"
+                }
             }
         }
     }

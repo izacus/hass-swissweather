@@ -137,25 +137,74 @@
                 "name": "Pollen - Chêne"
             },
             "pollen_level_birch": {
-                "name": "Charge pollinique - Bouleau"
+                "name": "Charge pollinique - Bouleau",
+                "state": {
+                    "none": "Aucune",
+                    "low": "Faible",
+                    "medium": "Modérée",
+                    "strong": "Forte",
+                    "very_strong": "Très forte"
+                }
             },
             "pollen_level_grasses": {
-                "name": "Charge pollinique - Graminées"
+                "name": "Charge pollinique - Graminées",
+                "state": {
+                    "none": "Aucune",
+                    "low": "Faible",
+                    "medium": "Modérée",
+                    "strong": "Forte",
+                    "very_strong": "Très forte"
+                }
             },
             "pollen_level_alder": {
-                "name": "Charge pollinique - Aulne"
+                "name": "Charge pollinique - Aulne",
+                "state": {
+                    "none": "Aucune",
+                    "low": "Faible",
+                    "medium": "Modérée",
+                    "strong": "Forte",
+                    "very_strong": "Très forte"
+                }
             },
             "pollen_level_hazel": {
-                "name": "Charge pollinique - Noisetier"
+                "name": "Charge pollinique - Noisetier",
+                "state": {
+                    "none": "Aucune",
+                    "low": "Faible",
+                    "medium": "Modérée",
+                    "strong": "Forte",
+                    "very_strong": "Très forte"
+                }
             },
             "pollen_level_beech": {
-                "name": "Charge pollinique - Hêtre"
+                "name": "Charge pollinique - Hêtre",
+                "state": {
+                    "none": "Aucune",
+                    "low": "Faible",
+                    "medium": "Modérée",
+                    "strong": "Forte",
+                    "very_strong": "Très forte"
+                }
             },
             "pollen_level_ash": {
-                "name": "Charge pollinique - Frêne"
+                "name": "Charge pollinique - Frêne",
+                "state": {
+                    "none": "Aucune",
+                    "low": "Faible",
+                    "medium": "Modérée",
+                    "strong": "Forte",
+                    "very_strong": "Très forte"
+                }
             },
             "pollen_level_oak": {
-                "name": "Charge pollinique - Chêne"
+                "name": "Charge pollinique - Chêne",
+                "state": {
+                    "none": "Aucune",
+                    "low": "Faible",
+                    "medium": "Modérée",
+                    "strong": "Forte",
+                    "very_strong": "Très forte"
+                }
             }
         }
     }

@@ -137,25 +137,74 @@
                 "name": "Pollen - Oak"
             },
             "pollen_level_birch": {
-                "name": "Pollen - Birch level"
+                "name": "Pollen - Birch level",
+                "state": {
+                    "none": "None",
+                    "low": "Low",
+                    "medium": "Medium",
+                    "strong": "Strong",
+                    "very_strong": "Very Strong"
+                }
             },
             "pollen_level_grasses": {
-                "name": "Pollen - Grasses level"
+                "name": "Pollen - Grasses level",
+                "state": {
+                    "none": "None",
+                    "low": "Low",
+                    "medium": "Medium",
+                    "strong": "Strong",
+                    "very_strong": "Very Strong"
+                }
             },
             "pollen_level_alder": {
-                "name": "Pollen - Alder level"
+                "name": "Pollen - Alder level",
+                "state": {
+                    "none": "None",
+                    "low": "Low",
+                    "medium": "Medium",
+                    "strong": "Strong",
+                    "very_strong": "Very Strong"
+                }
             },
             "pollen_level_hazel": {
-                "name": "Pollen - Hazel level"
+                "name": "Pollen - Hazel level",
+                "state": {
+                    "none": "None",
+                    "low": "Low",
+                    "medium": "Medium",
+                    "strong": "Strong",
+                    "very_strong": "Very Strong"
+                }
             },
             "pollen_level_beech": {
-                "name": "Pollen - Beech level"
+                "name": "Pollen - Beech level",
+                "state": {
+                    "none": "None",
+                    "low": "Low",
+                    "medium": "Medium",
+                    "strong": "Strong",
+                    "very_strong": "Very Strong"
+                }
             },
             "pollen_level_ash": {
-                "name": "Pollen - Ash level"
+                "name": "Pollen - Ash level",
+                "state": {
+                    "none": "None",
+                    "low": "Low",
+                    "medium": "Medium",
+                    "strong": "Strong",
+                    "very_strong": "Very Strong"
+                }
             },
             "pollen_level_oak": {
-                "name": "Pollen - Oak level"
+                "name": "Pollen - Oak level",
+                "state": {
+                    "none": "None",
+                    "low": "Low",
+                    "medium": "Medium",
+                    "strong": "Strong",
+                    "very_strong": "Very Strong"
+                }
             }
         }
     }

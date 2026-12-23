@@ -212,3 +212,7 @@ class TestEntityLocalization(unittest.TestCase):
                 self.assertTrue(sensor.has_entity_name)
                 self.assertIsNotNone(sensor.translation_key)
                 self.assertIn(sensor.translation_key, data["entity"]["sensor"])
+                if isinstance(sensor, SwissPollenLevelSensor):
+                    state_translations = data["entity"]["sensor"][sensor.translation_key]["state"]
+                    for option in sensor.options:
+                        self.assertIn(option, state_translations)
