@@ -69,6 +69,52 @@ class TestSwissWeatherWarningAvailability(unittest.TestCase):
         coordinator.data = (MagicMock(), MagicMock(warnings=[]))
         self.assertEqual(sensor.native_value, 0)
 
+    def test_warning_enum_states_are_lowercase_slugs(self):
+        """Test single warning sensors emit lowercase slug keys for HA state translation."""
+        warning = Warning(
+            WarningType.AVALANCHES,
+            WarningLevel.SIGNIFICANT_HAZARD,
+            "Lawinengefahr",
+            "Lawinengefahr",
+            False,
+            None,
+            None,
+            [],
+        )
+        self.coordinator.data = (None, MagicMock(warnings=[warning]))
+
+        self.assertEqual(self.warning_sensor.native_value, "avalanches")
+        self.assertEqual(self.level_sensor.native_value, "significant_hazard")
+        self.assertIn("avalanches", self.warning_sensor.options)
+        self.assertIn("slippery_roads", self.warning_sensor.options)
+        self.assertIn("significant_hazard", self.level_sensor.options)
+
+    def test_warning_attribute_values_are_lowercase_slugs(self):
+        """Test warning sensor attributes emit lowercase slug keys for HA translation."""
+        warning = Warning(
+            WarningType.AVALANCHES,
+            WarningLevel.SIGNIFICANT_HAZARD,
+            "Lawinengefahr",
+            "Lawinengefahr",
+            False,
+            None,
+            None,
+            [],
+        )
+        device_info = DeviceInfo(identifiers={("swissweather", "swissweather-6760")})
+        coordinator = MagicMock(data=(None, MagicMock(warnings=[warning])), last_update_success=True)
+
+        warnings_sensor = SwissWeatherWarningsSensor("6760", device_info, coordinator)
+        single_sensor = SwissWeatherSingleWarningSensor("6760", 0, device_info, coordinator)
+
+        attrs = warnings_sensor.extra_state_attributes
+        self.assertEqual(attrs["warning_types"], ["avalanches"])
+        self.assertEqual(attrs["warning_levels"], ["significant_hazard"])
+        self.assertEqual(attrs["warning_levels_numeric"], [WarningLevel.SIGNIFICANT_HAZARD])
+
+        single_attrs = single_sensor.extra_state_attributes
+        self.assertEqual(single_attrs["level"], "significant_hazard")
+
 
 class TestSwissPollenSensor(unittest.TestCase):
     """Test attributes of pollen sensors."""
@@ -212,7 +258,29 @@ class TestEntityLocalization(unittest.TestCase):
                 self.assertTrue(sensor.has_entity_name)
                 self.assertIsNotNone(sensor.translation_key)
                 self.assertIn(sensor.translation_key, data["entity"]["sensor"])
-                if isinstance(sensor, SwissPollenLevelSensor):
+                if isinstance(
+                    sensor,
+                    (
+                        SwissPollenLevelSensor,
+                        SwissWeatherSingleWarningSensor,
+                        SwissWeatherSingleWarningLevelSensor,
+                    ),
+                ):
                     state_translations = data["entity"]["sensor"][sensor.translation_key]["state"]
                     for option in sensor.options:
                         self.assertIn(option, state_translations)
+
+            warnings_attrs = data["entity"]["sensor"]["warnings"]["state_attributes"]
+            for warning_type in WarningType:
+                self.assertIn(warning_type.name.lower(), warnings_attrs["warning_types"]["state"])
+            for warning_level in WarningLevel:
+                level_key = warning_level.name.lower()
+                self.assertIn(level_key, warnings_attrs["warning_levels"]["state"])
+                self.assertIn(
+                    level_key,
+                    data["entity"]["sensor"]["most_severe_weather_warning"]["state_attributes"]["level"]["state"],
+                )
+                self.assertIn(
+                    level_key,
+                    data["entity"]["sensor"]["weather_warning"]["state_attributes"]["level"]["state"],
+                )

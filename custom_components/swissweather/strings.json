@@ -98,19 +98,121 @@
         "name": "Air pressure - Sea level (QNH)"
       },
       "warnings": {
-        "name": "Weather warnings"
+        "name": "Weather warnings",
+        "state_attributes": {
+          "warning_types": {
+            "state": {
+              "wind": "Wind",
+              "thunderstorms": "Thunderstorms",
+              "rain": "Rain",
+              "snow": "Snow",
+              "slippery_roads": "Slippery roads",
+              "frost": "Frost",
+              "thaw": "Thaw",
+              "heat_waves": "Heat waves",
+              "avalanches": "Avalanches",
+              "earthquakes": "Earthquakes",
+              "forest_fires": "Forest fires",
+              "flood": "Flood",
+              "drought": "Drought",
+              "unknown": "Unknown"
+            }
+          },
+          "warning_levels": {
+            "state": {
+              "no_danger": "No danger",
+              "no_or_minimal_hazard": "No or minimal hazard",
+              "moderate_hazard": "Moderate hazard",
+              "significant_hazard": "Significant hazard",
+              "severe_hazard": "Severe hazard",
+              "very_severe_hazard": "Very severe hazard"
+            }
+          }
+        }
       },
       "most_severe_weather_warning": {
-        "name": "Most severe weather warning"
+        "name": "Most severe weather warning",
+        "state": {
+          "wind": "Wind",
+          "thunderstorms": "Thunderstorms",
+          "rain": "Rain",
+          "snow": "Snow",
+          "slippery_roads": "Slippery roads",
+          "frost": "Frost",
+          "thaw": "Thaw",
+          "heat_waves": "Heat waves",
+          "avalanches": "Avalanches",
+          "earthquakes": "Earthquakes",
+          "forest_fires": "Forest fires",
+          "flood": "Flood",
+          "drought": "Drought",
+          "unknown": "Unknown"
+        },
+        "state_attributes": {
+          "level": {
+            "state": {
+              "no_danger": "No danger",
+              "no_or_minimal_hazard": "No or minimal hazard",
+              "moderate_hazard": "Moderate hazard",
+              "significant_hazard": "Significant hazard",
+              "severe_hazard": "Severe hazard",
+              "very_severe_hazard": "Very severe hazard"
+            }
+          }
+        }
       },
       "weather_warning": {
-        "name": "Weather warning {number}"
+        "name": "Weather warning {number}",
+        "state": {
+          "wind": "Wind",
+          "thunderstorms": "Thunderstorms",
+          "rain": "Rain",
+          "snow": "Snow",
+          "slippery_roads": "Slippery roads",
+          "frost": "Frost",
+          "thaw": "Thaw",
+          "heat_waves": "Heat waves",
+          "avalanches": "Avalanches",
+          "earthquakes": "Earthquakes",
+          "forest_fires": "Forest fires",
+          "flood": "Flood",
+          "drought": "Drought",
+          "unknown": "Unknown"
+        },
+        "state_attributes": {
+          "level": {
+            "state": {
+              "no_danger": "No danger",
+              "no_or_minimal_hazard": "No or minimal hazard",
+              "moderate_hazard": "Moderate hazard",
+              "significant_hazard": "Significant hazard",
+              "severe_hazard": "Severe hazard",
+              "very_severe_hazard": "Very severe hazard"
+            }
+          }
+        }
       },
       "most_severe_weather_warning_level": {
-        "name": "Most severe weather warning level"
+        "name": "Most severe weather warning level",
+        "state": {
+          "no_danger": "No danger",
+          "no_or_minimal_hazard": "No or minimal hazard",
+          "moderate_hazard": "Moderate hazard",
+          "significant_hazard": "Significant hazard",
+          "severe_hazard": "Severe hazard",
+          "very_severe_hazard": "Very severe hazard"
+        }
       },
       "weather_warning_level": {
-        "name": "Weather warning {number} level"
+        "name": "Weather warning {number} level",
+        "state": {
+          "no_danger": "No danger",
+          "no_or_minimal_hazard": "No or minimal hazard",
+          "moderate_hazard": "Moderate hazard",
+          "significant_hazard": "Significant hazard",
+          "severe_hazard": "Severe hazard",
+          "very_severe_hazard": "Very severe hazard"
+        }
       },
       "pollen_time": {
         "name": "Pollen time"

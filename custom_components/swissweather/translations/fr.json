@@ -98,19 +98,121 @@
                 "name": "Pression au niveau de la mer (QNH)"
             },
             "warnings": {
-                "name": "Avis de dangers"
+                "name": "Avis de dangers",
+                "state_attributes": {
+                    "warning_types": {
+                        "state": {
+                            "wind": "Vent",
+                            "thunderstorms": "Orages",
+                            "rain": "Pluie",
+                            "snow": "Neige",
+                            "slippery_roads": "Chaussées glissantes",
+                            "frost": "Gel",
+                            "thaw": "Dégel",
+                            "heat_waves": "Canicule",
+                            "avalanches": "Avalanches",
+                            "earthquakes": "Tremblements de terre",
+                            "forest_fires": "Incendies de forêt",
+                            "flood": "Crues",
+                            "drought": "Sécheresse",
+                            "unknown": "Inconnu"
+                        }
+                    },
+                    "warning_levels": {
+                        "state": {
+                            "no_danger": "Aucun danger",
+                            "no_or_minimal_hazard": "Danger faible ou inexistant",
+                            "moderate_hazard": "Danger limité",
+                            "significant_hazard": "Danger marqué",
+                            "severe_hazard": "Danger fort",
+                            "very_severe_hazard": "Danger très fort"
+                        }
+                    }
+                }
             },
             "most_severe_weather_warning": {
-                "name": "Avis de danger le plus élevé"
+                "name": "Avis de danger le plus élevé",
+                "state": {
+                    "wind": "Vent",
+                    "thunderstorms": "Orages",
+                    "rain": "Pluie",
+                    "snow": "Neige",
+                    "slippery_roads": "Chaussées glissantes",
+                    "frost": "Gel",
+                    "thaw": "Dégel",
+                    "heat_waves": "Canicule",
+                    "avalanches": "Avalanches",
+                    "earthquakes": "Tremblements de terre",
+                    "forest_fires": "Incendies de forêt",
+                    "flood": "Crues",
+                    "drought": "Sécheresse",
+                    "unknown": "Inconnu"
+                },
+                "state_attributes": {
+                    "level": {
+                        "state": {
+                            "no_danger": "Aucun danger",
+                            "no_or_minimal_hazard": "Danger faible ou inexistant",
+                            "moderate_hazard": "Danger limité",
+                            "significant_hazard": "Danger marqué",
+                            "severe_hazard": "Danger fort",
+                            "very_severe_hazard": "Danger très fort"
+                        }
+                    }
+                }
             },
             "weather_warning": {
-                "name": "Avis de danger {number}"
+                "name": "Avis de danger {number}",
+                "state": {
+                    "wind": "Vent",
+                    "thunderstorms": "Orages",
+                    "rain": "Pluie",
+                    "snow": "Neige",
+                    "slippery_roads": "Chaussées glissantes",
+                    "frost": "Gel",
+                    "thaw": "Dégel",
+                    "heat_waves": "Canicule",
+                    "avalanches": "Avalanches",
+                    "earthquakes": "Tremblements de terre",
+                    "forest_fires": "Incendies de forêt",
+                    "flood": "Crues",
+                    "drought": "Sécheresse",
+                    "unknown": "Inconnu"
+                },
+                "state_attributes": {
+                    "level": {
+                        "state": {
+                            "no_danger": "Aucun danger",
+                            "no_or_minimal_hazard": "Danger faible ou inexistant",
+                            "moderate_hazard": "Danger limité",
+                            "significant_hazard": "Danger marqué",
+                            "severe_hazard": "Danger fort",
+                            "very_severe_hazard": "Danger très fort"
+                        }
+                    }
+                }
             },
             "most_severe_weather_warning_level": {
-                "name": "Degré de l'avis de danger le plus élevé"
+                "name": "Degré de l'avis de danger le plus élevé",
+                "state": {
+                    "no_danger": "Aucun danger",
+                    "no_or_minimal_hazard": "Danger faible ou inexistant",
+                    "moderate_hazard": "Danger limité",
+                    "significant_hazard": "Danger marqué",
+                    "severe_hazard": "Danger fort",
+                    "very_severe_hazard": "Danger très fort"
+                }
             },
             "weather_warning_level": {
-                "name": "Degré de l'avis de danger {number}"
+                "name": "Degré de l'avis de danger {number}",
+                "state": {
+                    "no_danger": "Aucun danger",
+                    "no_or_minimal_hazard": "Danger faible ou inexistant",
+                    "moderate_hazard": "Danger limité",
+                    "significant_hazard": "Danger marqué",
+                    "severe_hazard": "Danger fort",
+                    "very_severe_hazard": "Danger très fort"
+                }
             },
             "pollen_time": {
                 "name": "Heure de mesure du pollen"

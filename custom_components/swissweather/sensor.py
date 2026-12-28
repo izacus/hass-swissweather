@@ -167,8 +167,8 @@ class SwissWeatherSensor(CoordinatorEntity[SwissWeatherDataCoordinator], SensorE
             return None
         return self._sensor_entry.data_function(currentState)
 
-def get_warning_enum_to_name(value: Enum) -> str:
-    return value.name.replace('_', ' ').capitalize()
+def get_warning_enum_to_key(value: Enum) -> str:
+    return value.name.lower()
 
 def get_warnings_from_coordinator(
     coordinator_data: tuple[CurrentWeather | None, WeatherForecast | None] | None,
@@ -227,8 +227,8 @@ class SwissWeatherWarningsSensor(CoordinatorEntity[SwissWeatherDataCoordinator],
             for link in warning.links:
                 links.append(link[1])
 
-        return { 'warning_types': [get_warning_enum_to_name(warning.warningType) for warning in warnings],
-                 'warning_levels': [get_warning_enum_to_name(warning.warningLevel) for warning in warnings],
+        return { 'warning_types': [get_warning_enum_to_key(warning.warningType) for warning in warnings],
+                 'warning_levels': [get_warning_enum_to_key(warning.warningLevel) for warning in warnings],
                  'warning_levels_numeric': [warning.warningLevel for warning in warnings],
                  'warning_valid_from': [warning.validFrom for warning in warnings],
                  'warning_valid_to': [warning.validTo for warning in warnings],
@@ -266,7 +266,7 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
         self._attr_unique_id = f"{post_code}.warning.{index}"
         self._attr_device_info = device_info
         self._attr_attribution = "Source: MeteoSwiss"
-        self._attr_options = [get_warning_enum_to_name(warningType) for warningType in WarningType]
+        self._attr_options = [get_warning_enum_to_key(warningType) for warningType in WarningType]
 
     def _get_warning(self) -> Warning | None:
         warnings = get_warnings_from_coordinator(self.coordinator.data)
@@ -281,7 +281,7 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
         warning = self._get_warning()
         if warning is None:
             return None
-        return get_warning_enum_to_name(warning.warningType)
+        return get_warning_enum_to_key(warning.warningType)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
@@ -291,7 +291,7 @@ class SwissWeatherSingleWarningSensor(CoordinatorEntity[SwissWeatherDataCoordina
             return None
 
         return {
-            'level': get_warning_enum_to_name(warning.warningLevel),
+            'level': get_warning_enum_to_key(warning.warningLevel),
             'level_numeric': warning.warningLevel,
             'text': warning.text,
             'html_text': warning.htmlText,
@@ -337,7 +337,7 @@ class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoo
         self._attr_unique_id = f"{post_code}.warning.level.{index}"
         self._attr_device_info = device_info
         self._attr_attribution = "Source: MeteoSwiss"
-        self._attr_options = [get_warning_enum_to_name(warningType) for warningType in WarningLevel]
+        self._attr_options = [get_warning_enum_to_key(warningLevel) for warningLevel in WarningLevel]
 
     def _get_warning(self) -> Warning | None:
         warnings = get_warnings_from_coordinator(self.coordinator.data)
@@ -352,7 +352,7 @@ class SwissWeatherSingleWarningLevelSensor(CoordinatorEntity[SwissWeatherDataCoo
         warning = self._get_warning()
         if warning is None:
             return None
-        return get_warning_enum_to_name(warning.warningLevel)
+        return get_warning_enum_to_key(warning.warningLevel)
 
     @property
     def available(self) -> bool:
