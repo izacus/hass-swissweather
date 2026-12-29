@@ -18,7 +18,7 @@ Home Assistant custom integration for [MeteoSwiss](https://www.meteoschweiz.admi
 - **Hourly and daily forecasts:** 8-day daily forecast and hourly forecast (including precipitation, wind, and sunshine) for any Swiss postal code.
 - **Weather warnings:** Warning count sensor plus configurable per-warning type and severity sensors with details, validity times, and links.
 - **Pollen data:** Hourly pollen concentrations (`p/m³`) and official MeteoSwiss load classes for birch, grasses, alder, hazel, beech, ash, and oak.
-- **Language support:** Localized config flow, entity names, pollen load classes, and upstream MeteoSwiss warning texts in **English, German, French, and Italian**, following your Home Assistant language setting.
+- **Language support:** Localized config flow, entity names, weather warning types and severity levels, pollen load classes, and upstream MeteoSwiss warning texts in **English, German, French, and Italian**, following your Home Assistant language setting.
 
 ## Requirements
 
@@ -48,31 +48,55 @@ Go to **Settings > Devices & services > Add integration** and search for **Swiss
 
 Open the integration entry and select **Reconfigure** to change or clear the weather station, pollen station, warning count, or to configure **Measurements from other stations** (per-group station overrides).
 
-## Example Weather Warning Card
+## Example Dashboard Cards
 
-Example [Mushroom](https://github.com/piitaya/lovelace-mushroom) template card displaying the most severe active warning with a badge when multiple warnings are active:
+Replace `8001` (postal code) and `pzh` (pollen station) with the entity IDs from your configuration. Both examples use the built-in Home Assistant `markdown` card and `state_translated()` so all labels follow your Home Assistant language.
+
+### Weather Warning Card
+
+Displays the most severe active warning as a color-coded alert box (with a `+N` suffix when multiple warnings are active) and hides itself when no warning is active:
 
 ```yaml
-type: custom:mushroom-template-card
-entity: sensor.most_severe_weather_warning_at_8000
-icon: mdi:alert
-primary: "{{ states('sensor.most_severe_weather_warning_at_8000') }} - {{ states('sensor.most_severe_weather_warning_level_at_8000') }}"
-secondary: "{{ state_attr('sensor.most_severe_weather_warning_at_8000', 'text') }}"
-color: >
-  {{ state_attr('sensor.most_severe_weather_warning_level_at_8000', 'icon_color') }}
-badge_color: red
-badge_icon: |
-  {% set number_of_warnings = states('sensor.weather_warnings_at_8000') | int(0) %}
-  {% if number_of_warnings > 9 %}
-    mdi:numeric-9-plus
-  {% elif number_of_warnings > 1 %}
-    mdi:numeric-{{ number_of_warnings }}
-  {% endif %}
-multiline_secondary: true
-tap_action:
-  action: more-info
+type: markdown
+content: |
+  {%- set warning = 'sensor.most_severe_weather_warning_at_8001' -%}
+  {%- set level = 'sensor.most_severe_weather_warning_level_at_8001' -%}
+  {%- set count = states('sensor.weather_warnings_at_8001') | int(0) -%}
+  {%- set severity = state_attr(warning, 'level_numeric') | int(0) -%}
+  {%- set alert_type = 'error' if severity >= 3 else ('warning' if severity == 2 else 'info') -%}
+  {%- set extra = ' (+' ~ (count - 1) ~ ')' if count > 1 else '' -%}
+  <ha-alert alert-type="{{ alert_type }}" title="{{ state_translated(warning) }} — {{ state_translated(level) }}{{ extra }}">
+    {{ state_attr(warning, 'text') or '' }}
+  </ha-alert>
 visibility:
   - condition: state
-    entity: sensor.most_severe_weather_warning_at_8000
+    entity: sensor.most_severe_weather_warning_at_8001
     state_not: unavailable
+```
+
+### Pollen Levels Card
+
+Displays active pollen types with their localized load class, severity color, and hourly concentration (`p/m³`):
+
+```yaml
+type: markdown
+title: Pollen
+content: |
+  {%- set types = ['birch', 'grasses', 'alder', 'hazel', 'beech', 'ash', 'oak'] -%}
+  {%- set ns = namespace(active=false) -%}
+  {%- for pollen in types -%}
+    {%- set level_id = 'sensor.pollen_' ~ pollen ~ '_level_at_8001_pzh' -%}
+    {%- set count_id = 'sensor.pollen_' ~ pollen ~ '_at_8001_pzh' -%}
+    {%- set level = states(level_id) -%}
+    {%- if level not in ['unknown', 'unavailable', 'none'] -%}
+      {%- set ns.active = true -%}
+      {%- set alert_type = 'error' if level in ['strong', 'very_strong'] else ('warning' if level == 'medium' else 'info') -%}
+  <ha-alert alert-type="{{ alert_type }}" title="{{ entity_name(count_id) }} — {{ state_translated(level_id) }}">
+    {{ states(count_id) }} {{ state_attr(count_id, 'unit_of_measurement') }}
+  </ha-alert>
+  {% endif -%}
+  {%- endfor -%}
+  {%- if not ns.active -%}
+  {{ state_translated('sensor.pollen_birch_level_at_8001_pzh') }}
+  {%- endif -%}
 ```
