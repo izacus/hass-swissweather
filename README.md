@@ -100,3 +100,32 @@ content: |
   {{ state_translated('sensor.pollen_birch_level_at_8001_pzh') }}
   {%- endif -%}
 ```
+
+## Example Automation
+
+Forecasts are not exposed as entity attributes. Use the `weather.get_forecasts` action to read them in automations. This example sends a notification at 20:00 when more than 6 mm of rain is forecast for the next 24 hours:
+
+```yaml
+alias: Rain forecast notification
+triggers:
+  - trigger: time
+    at: "20:00:00"
+actions:
+  - action: weather.get_forecasts
+    target:
+      entity_id: weather.weather_at_8001
+    data:
+      type: hourly
+    response_variable: forecast
+  - variables:
+      rain_24h: >
+        {{ forecast['weather.weather_at_8001'].forecast[:24]
+           | map(attribute='precipitation', default=0) | map('float', 0) | sum | round(1) }}
+  - condition: template
+    value_template: "{{ rain_24h > 6 }}"
+  - action: notify.notify
+    data:
+      message: "{{ rain_24h }} mm of rain forecast for the next 24 hours."
+```
+
+Use `type: daily` instead to get one entry per day.
